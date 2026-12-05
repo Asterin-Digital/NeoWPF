@@ -57,7 +57,7 @@ int main()
         std::uniform_int_distribution<> delaySectionDist(50, 200);
         std::uniform_int_distribution<> actionDist(0, 1);
 
-        std::vector<std::pair<NeoWPF::Platform::Window, std::chrono::steady_clock::time_point>> windows;
+        std::vector<std::pair<NeoWPF::Platform::NativeWindow, std::chrono::steady_clock::time_point>> windows;
         const int maxWindows = 25;
         const auto windowLifetime = std::chrono::seconds(3);
 

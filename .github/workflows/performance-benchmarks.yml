@@ -35,6 +35,8 @@ jobs:
             libpng-dev \
             libvulkan-dev \
             libwayland-dev \
+            libx11-dev \
+            libxfixes-dev \
             libxkbcommon-dev \
             libtool \
             ninja-build \

@@ -15,6 +15,8 @@
  *
  * NeoWPF projects use NeoPM for project creation and build
  * management. See the NeoPM documentation to get started.
+ * NeoWPFx.h is an optional, application-side umbrella for
+ * shorter names; include it only from .cpp files.
  *
  * BASIC APPLICATION STRUCTURE
  *
@@ -23,15 +25,14 @@
  *
  * using namespace NeoWPF;
  *
- * int Core::Entry(const Core::LaunchContext&)
+ * int Entry(const LaunchContext&)
  * {
- *     Ref<MyApp::App> app = New<MyApp::App>();
+ *     auto app = New<MyApp::App>();
  *     Application::SetCurrent(app);
  *     Application::Initialize();
  *
  *     auto& runtimeApp = Application::Current();
- *     Ref<MyApp::MainWindow> mainWindow =
- *         New<MyApp::MainWindow>();
+ *     auto mainWindow = New<MyApp::MainWindow>();
  *
  *     runtimeApp.CreateWindow(mainWindow, 900, 680);
  *
@@ -102,6 +103,9 @@
 #include <NeoWPF/Core/Application/Resources/ExternalFileResourceProvider.h>
 #include <NeoWPF/Core/Application/Resources/ResourceManager.h>
 #include <NeoWPF/UI/Markup/Xaml/Loading/CompiledXaml.h>
+#include <NeoWPF/UI/Layout/Grid/RowDefinition.h>
+#include <NeoWPF/UI/Layout/Grid/ColumnDefinition.h>
+#include <NeoWPF/UI/Styling/Style.h>
 ///////////////////////////////////////////////////
 // Media is not merged inside NeoWPF.Foundation. If you want to use media compile NeoWPF from scratch to get the library file
 // or use NeoPM to turn NeoWPF.Media on for your project so you can use it.
@@ -267,7 +271,41 @@ namespace NeoWPF {
 
     using Core::ApplicationThemes::ThemeManager;
 
-    using Platform::Window;
+    using Core::LaunchContext;
+
+    using UI::Window;
+
+    using UI::Thickness;
+
+    using UI::SizeMode;
+
+    using UI::Canvas;
+
+    using UI::Orientation;
+
+    using UI::RowDefinition;
+
+    using UI::ColumnDefinition;
+
+    using GridLength = UI::Grid::GridLength;
+
+    using UI::CornerRadius;
+
+    using UI::Core::Point;
+
+    using UI::UIElement;
+
+    using UI::FrameworkElement;
+
+    using UI::Visual;
+
+    using UI::Control;
+
+    using UI::Color;
+
+    using UI::Brush;
+
+    using UI::SolidColorBrush;
 
     using UI::Panel;
 
@@ -287,7 +325,59 @@ namespace NeoWPF {
 
     using UI::VerticalAlignment;
 
-    using UI::SolidBrush;
+    using SolidBrush = UI::SolidColorBrush;
+
+    using UI::ToggleSwitch;
+
+    using UI::ListBox;
+
+    using UI::ListBoxItem;
+
+    using UI::Popup;
+
+    using UI::PopupPlacement;
+
+    using UI::TextWrapping;
+
+    using UI::FontStyle;
+
+    using UI::FontWeight;
+
+    using UI::SelectionMode;
+
+    using Input::Core::KeyboardEventArgs;
+
+    using Input::Core::RoutedEventArgs;
+
+    using Input::Core::PointerPhase;
+
+    using Input::Core::PointerDeviceType;
+
+    using UI::Animation::Storyboard;
+
+    using UI::Animation::DoubleAnimation;
+
+    using UI::Styling::Style;
+
+    using UI::Styling::Setter;
+
+    using UI::Styling::Triggers::Trigger;
+
+    using UI::Styling::Triggers::DataTrigger;
+
+    using UI::Styling::Triggers::EventTrigger;
+
+    using Rendering::Paint;
+
+    namespace Animation = UI::Animation;
+
+    namespace Styling = UI::Styling;
+
+    namespace Triggers = UI::Styling::Triggers;
+
+    namespace Themes = Core::ApplicationThemes;
+
+    namespace Capabilities = Platform::Capabilities;
 
     namespace Locales {
         using Platform::WideToUtf8;
@@ -326,8 +416,6 @@ namespace NeoWPF {
     }
 
     namespace UI {
-        using SolidBrush = ::NeoWPF::UI::SolidColorBrush;
-
         namespace Media {
             using BitmapImage = ::NeoWPF::UI::Core::Media::BitmapImage;
 
@@ -390,8 +478,6 @@ namespace NeoWPF {
 
         using ::NeoWPF::Input::Core::KeyboardEventArgs;
 
-        using ::NeoWPF::Input::Core::PointerEventArgs;
-
         using ::NeoWPF::Input::Core::PointerDeviceType;
 
         using ::NeoWPF::Input::Core::PointerPhase;
@@ -405,10 +491,6 @@ namespace NeoWPF {
         using ::NeoWPF::Input::Core::KeyboardEventHandler;
 
         using ::NeoWPF::Input::Core::RoutedEventHandler;
-
-        using ::NeoWPF::Input::Core::RoutedPointerEventArgs;
-
-        using ::NeoWPF::Input::Core::RoutedKeyboardEventArgs;
 
         using ::NeoWPF::Input::Core::PreviewPointerPressedEvent;
 
@@ -451,6 +533,8 @@ namespace NeoWPF {
 using NeoWPF::New;
 
 using NeoWPF::Ref;
+
+using NeoWPF::Core::Entry;
 
 using NeoWPF::ToString;
 

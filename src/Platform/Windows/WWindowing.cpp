@@ -56,7 +56,7 @@ void* WWindowing::CreateWindow(
     }
 
     const bool transparent = windowHost && windowHost->IsTransparent();
-    void* nativeHandle = NeoWPF::Platform::Window::CreateWindow(app.hInst, title, width, height, transparent);
+    void* nativeHandle = NeoWPF::Platform::NativeWindow::CreateWindow(app.hInst, title, width, height, transparent);
     if (!nativeHandle) {
         NeoWPF::Diagnostics::Catastrophic("CreateWindow failed for title=%ls width=%d height=%d", title, width, height);
         return nullptr;

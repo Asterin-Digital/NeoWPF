@@ -40,10 +40,10 @@ protected:
         NeoWPF::Core::Application::Shutdown();
     }
 
-    static NeoWPF::Platform::Window testWindow;
+    static NeoWPF::Platform::NativeWindow testWindow;
 };
 
-NeoWPF::Platform::Window TextBlockRenderCommandTest::testWindow;
+NeoWPF::Platform::NativeWindow TextBlockRenderCommandTest::testWindow;
 
 using TexturedQuadData = NeoWPF::Rendering::CommandList::TexturedQuadData;
 using RoundedRectData = NeoWPF::Rendering::CommandList::RoundedRectData;

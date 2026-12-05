@@ -35,6 +35,8 @@ public:
 
         @returns
         The application exit code, or a non-zero value when entry or shutdown fails.
+
+        @internal
     */
     static int Run(
         NeoWPF::Result<std::vector<std::wstring>> arguments,

@@ -1,10 +1,18 @@
-﻿NeoWPF
+﻿Scanning: /home/katsu/Projects/NeoWPF
+------------------------------------------------------------
+   Code Statistics:
+   Total lines (including whitespace): 230,872
+   Lines of code (excluding whitespace): 208,204
+------------------------------------------------------------
+
+/home/katsu/Projects/NeoWPF
 ├── .git_hooks
 │   ├── commit-msg
 │   └── pre-commit
 ├── .gitignore
 ├── .gitmessage
 ├── .neolint.json
+├── .vcpkg-backup-windows.txt
 ├── AI-Usage.md
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -310,17 +318,16 @@
 ├── README.md
 ├── android
 │   ├── AndroidManifest.xml
-│   ├── build.gradle.kts
-│   └── src
-│       └── main
-│           └── java
-│               └── com
-│                   └── asterin
-│                       └── neowpf
-│                           └── android
-│                               ├── Activity.kt
-│                               ├── Bridge.kt
-│                               └── TextureView.kt
+│   ├── NeoWPF
+│   │   ├── Host
+│   │   │   ├── Activity.kt
+│   │   │   └── Bridge.kt
+│   │   ├── Surface
+│   │   │   ├── LeaseRegistry.kt
+│   │   │   └── TextureView.kt
+│   │   └── Surface.Tests
+│   │       └── LeaseTests.kt
+│   └── build.gradle.kts
 ├── benchmarks
 │   ├── BenchmarkSupport.cpp
 │   ├── BenchmarkSupport.h
@@ -548,16 +555,16 @@
 │       │   ├── InputManager.h
 │       │   └── Keyboard.h
 │       ├── NeoWPF.h
+│       ├── NeoWPFx.h
 │       ├── Platform
 │       │   ├── Capabilities.h
 │       │   ├── CurlHttp.h
 │       │   ├── NativeWindow.h
 │       │   ├── PlatformUtils.h
-│       │   ├── Services
-│       │   │   ├── Clipboard.h
-│       │   │   ├── FilePicker.h
-│       │   │   └── Services.h
-│       │   └── Shared
+│       │   └── Services
+│       │       ├── Clipboard.h
+│       │       ├── FilePicker.h
+│       │       └── Services.h
 │       ├── Rendering
 │       │   ├── D3D11
 │       │   │   └── WRendering.h
@@ -581,6 +588,7 @@
 │       │   ├── TextRenderer.h
 │       │   └── Vulkan
 │       │       ├── SurfaceAlpha.h
+│       │       ├── SurfaceGate.h
 │       │       └── VulkanRendering.h
 │       └── UI
 │           ├── Animation

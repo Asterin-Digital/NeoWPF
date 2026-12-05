@@ -381,7 +381,7 @@ public:
         @returns
         The created window.
     */
-    NeoWPF::Platform::Window CreateWindow(const wchar_t* title, int width, int height);
+    NeoWPF::Platform::NativeWindow CreateWindow(const wchar_t* title, int width, int height);
 
     /*
         @summary
@@ -402,7 +402,7 @@ public:
         @returns
         The created native window.
     */
-    NeoWPF::Platform::Window CreateWindow(
+    NeoWPF::Platform::NativeWindow CreateWindow(
         const wchar_t* title,
         int width,
         int height,
@@ -424,7 +424,7 @@ public:
         @returns
         The created native window.
     */
-    NeoWPF::Platform::Window CreateWindow(
+    NeoWPF::Platform::NativeWindow CreateWindow(
         const std::shared_ptr<NeoWPF::UI::Window>& windowHost,
         int width,
         int height);

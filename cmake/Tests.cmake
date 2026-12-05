@@ -16,6 +16,9 @@ if(BUILD_TESTING AND NOT ANDROID)
 
     add_executable(NeoWPF.AutomatedTests
         tests/Automated/AndroidLifecycleTests.cpp
+        tests/Automated/ExtendedUmbrellaTests.cpp
+        tests/Automated/ExtendedUmbrellaBeforePlainTests.cpp
+        tests/Automated/ExtendedUmbrellaAfterPlainTests.cpp
         tests/Automated/EntryRunnerTests.cpp
         tests/Automated/ApplicationTests.cpp
         tests/Automated/PlatformRegistryTests.cpp
@@ -121,6 +124,13 @@ if(BUILD_TESTING AND NOT ANDROID)
 
     include(GoogleTest)
     gtest_discover_tests(NeoWPF.AutomatedTests)
+
+    add_test(
+        NAME NeoWPF.ExtendedUmbrella.HeaderHygiene
+        COMMAND "${CMAKE_COMMAND}"
+            "-DNEOWPF_PUBLIC_INCLUDE_DIRECTORY=${CMAKE_CURRENT_SOURCE_DIR}/include/NeoWPF"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/Automated/CheckExtendedUmbrellaIncludes.cmake"
+    )
 
     if(TARGET NeoWPF.DesktopEntry)
         foreach(NEOWPF_ENTRY_LINK_FIXTURE IN ITEMS

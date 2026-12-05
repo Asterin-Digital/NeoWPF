@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 
 namespace {
     class TemporaryProjectDirectory {
@@ -76,6 +77,58 @@ TEST(ProjectTypeTests, CreatesValidCMakeListsProject) {
     EXPECT_NE(cmakeContent.find("GENERATED_XAML_SOURCES"), std::string::npos);
     EXPECT_NE(cmakeContent.find("RESOURCE_ASSETS"), std::string::npos);
     EXPECT_NE(cmakeContent.find("neowpf_sync_resources(SampleApp)"), std::string::npos);
+}
+
+TEST(ProjectTypeTests, NewCommandUsesExtendedUmbrellaOnlyInGeneratedSources) {
+    const auto generatorPath = std::filesystem::path(NEOPM_SOURCE_DIR) /
+        "src" / "Core" / "Commands" / "New" / "NewCommand.Generators.cpp";
+    std::ifstream generatorInput(generatorPath);
+    ASSERT_TRUE(generatorInput.is_open());
+
+    const std::string generator{
+        std::istreambuf_iterator<char>(generatorInput),
+        std::istreambuf_iterator<char>()};
+    const auto mainWindowStart = generator.find("bool NewCommand::GenerateMainWindow(");
+    const auto appStart = generator.find("bool NewCommand::GenerateApp(", mainWindowStart);
+    const auto assemblyStart = generator.find("bool NewCommand::GenerateAssemblyInfo(", appStart);
+    ASSERT_NE(mainWindowStart, std::string::npos);
+    ASSERT_NE(appStart, std::string::npos);
+    ASSERT_NE(assemblyStart, std::string::npos);
+
+    const std::string_view mainWindowTemplate{
+        generator.data() + mainWindowStart,
+        appStart - mainWindowStart};
+    const std::string_view appTemplate{
+        generator.data() + appStart,
+        assemblyStart - appStart};
+
+    const auto checkTemplate = [](std::string_view code,
+                                  std::string_view sourceContentMarker,
+                                  std::string_view nextContentMarker) {
+        const auto headerStart = code.find("auto headerContent =");
+        const auto sourceStart = code.find(sourceContentMarker, headerStart);
+        const auto nextContentStart = code.find(nextContentMarker, sourceStart);
+        EXPECT_NE(headerStart, std::string_view::npos);
+        EXPECT_NE(sourceStart, std::string_view::npos);
+        EXPECT_NE(nextContentStart, std::string_view::npos);
+        if (headerStart == std::string_view::npos ||
+            sourceStart == std::string_view::npos ||
+            nextContentStart == std::string_view::npos) {
+            return;
+        }
+
+        const auto headerTemplate = code.substr(headerStart, sourceStart - headerStart);
+        const auto sourceTemplate = code.substr(sourceStart, nextContentStart - sourceStart);
+        EXPECT_NE(headerTemplate.find("NeoWPF/NeoWPF.h"), std::string_view::npos);
+        EXPECT_EQ(headerTemplate.find("NeoWPF/NeoWPFx.h"), std::string_view::npos);
+        EXPECT_NE(sourceTemplate.find("NeoWPF/NeoWPFx.h"), std::string_view::npos);
+        EXPECT_NE(sourceTemplate.find("Replace with NeoWPF.h to opt out"), std::string_view::npos);
+    };
+
+    checkTemplate(mainWindowTemplate, "auto sourceContent =", "auto xamlContent =");
+    checkTemplate(appTemplate, "auto appContent =", "auto xamlContent =");
+    EXPECT_NE(mainWindowTemplate.find("class MainWindow : public Window"), std::string_view::npos);
+    EXPECT_NE(appTemplate.find("int Entry(const LaunchContext& launch)"), std::string_view::npos);
 }
 
 TEST(ProjectTypeTests, MapsPlatformPresetsToTheirPinnedSdkInstallations) {

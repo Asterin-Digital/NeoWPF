@@ -1,7 +1,9 @@
 #include <NeoWPF/NeoWPF.h>
 #include <Gallery/MainWindow.h>
 
-int NeoWPF::Core::Entry(const NeoWPF::Core::LaunchContext&)
+using namespace NeoWPF;
+
+int Entry(const LaunchContext&)
 {
     NeoWPF::Core::Application::Initialize();
     NeoWPF::Diagnostics::InitializeCrashHandler();

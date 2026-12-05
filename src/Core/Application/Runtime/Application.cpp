@@ -94,12 +94,12 @@ void Application::Initialize()
     }
 }
 
-NeoWPF::Platform::Window Application::CreateWindow(const wchar_t* title, int width, int height)
+NeoWPF::Platform::NativeWindow Application::CreateWindow(const wchar_t* title, int width, int height)
 {
     return CreateWindow(title, width, height, nullptr);
 }
 
-NeoWPF::Platform::Window Application::CreateWindow(
+NeoWPF::Platform::NativeWindow Application::CreateWindow(
     const wchar_t* title,
     int width,
     int height,
@@ -109,11 +109,11 @@ NeoWPF::Platform::Window Application::CreateWindow(
         NeoWPF::Platform::ExitForUninitializedApplication();
     }
     if (!title) {
-        return NeoWPF::Platform::Window();
+        return NeoWPF::Platform::NativeWindow();
     }
     auto* platform = NeoWPF::Platform::CurrentPlatform();
     if (!platform) {
-        return NeoWPF::Platform::Window();
+        return NeoWPF::Platform::NativeWindow();
     }
 
     auto& appState = GetAppState();
@@ -127,16 +127,16 @@ NeoWPF::Platform::Window Application::CreateWindow(
 
     NEO_WPF_STARTUP_ACTION("Application.CreateWindow");    NeoWPF::Diagnostics::PerformanceMetrics::RecordWindowCreate();
     void* nativeHandle = platform->Windowing().CreateWindow(title, width, height, std::move(selectedHost));
-    return NeoWPF::Platform::Window(nativeHandle);
+    return NeoWPF::Platform::NativeWindow(nativeHandle);
 }
 
-NeoWPF::Platform::Window Application::CreateWindow(
+NeoWPF::Platform::NativeWindow Application::CreateWindow(
     const std::shared_ptr<NeoWPF::UI::Window>& windowHost,
     int width,
     int height)
 {
     if (!windowHost) {
-        return NeoWPF::Platform::Window();
+        return NeoWPF::Platform::NativeWindow();
     }
     return CreateWindow(windowHost->GetTitle(), width, height, windowHost);
 }

@@ -29,33 +29,33 @@ There's a myriad of frameworks out there, and each may have their own reason to 
 ```cpp
 #include <NeoWPF/NeoWPF.h>
 
+using namespace NeoWPF;
+
 /* @note
 /  NeoWPF.h includes all of the stuff you need, do not include internal header files.
 */
 
-int Core::Entry(const Core::LaunchContext&)
+int Entry(const LaunchContext&)
 {
-    using namespace NeoWPF;
-
     Application::Initialize();
 
     auto& app = Application::Current();
     auto window = app.CreateWindow(L"NeoWPF", 800, 600);
 
-    Ref<Grid> root = New<Grid>();
+    auto root = New<Grid>();
     root->SetBackgroundBrush(New<SolidBrush>(0xFF1E1E1Eu));
 
-    Ref<StackPanel> panel = New<StackPanel>();
+    auto panel = New<StackPanel>();
     panel->SetSpacing(16);
     panel->SetHorizontalAlignment(HorizontalAlignment::Center);
     panel->SetVerticalAlignment(VerticalAlignment::Center);
 
-    Ref<TextBlock> title = New<TextBlock>(L"Hello, NeoWPF");
+    auto title = New<TextBlock>(L"Hello, NeoWPF");
     title->SetFontSize(32);
     title->SetForeground(New<SolidBrush>(0xFFFFFFFFu));
     panel->AddChild(title);
 
-    Ref<Button> button = New<Button>(L"Click me");
+    auto button = New<Button>(L"Click me");
     button->SetWidth(200);
     button->SetHeight(45);
     button->SetBackgroundBrush(New<SolidBrush>(0xFF4F86C6u));

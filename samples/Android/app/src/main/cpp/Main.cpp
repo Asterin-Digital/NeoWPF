@@ -3,7 +3,9 @@
 #include <memory>
 #include <string>
 
-int NeoWPF::Core::Entry(const NeoWPF::Core::LaunchContext&)
+using namespace NeoWPF;
+
+int Entry(const LaunchContext&)
 {
     NeoWPF::Diagnostics::SetGlobalLevel(NeoWPF::Diagnostics::Level::Trace);
     NeoWPF::Diagnostics::SetLevel(NeoWPF::Diagnostics::Category::GridLayout,

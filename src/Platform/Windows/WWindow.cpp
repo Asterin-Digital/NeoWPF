@@ -378,14 +378,14 @@ int TranslateVirtualKey(std::uint32_t virtualKey) noexcept
 
 namespace NeoWPF::Platform {
 
-void Window::Resize(int width, int height) const noexcept {
+void NativeWindow::Resize(int width, int height) const noexcept {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
         SetWindowPos(hwnd, nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
     }
 }
 
-void Window::Show() const noexcept {
+void NativeWindow::Show() const noexcept {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
         ::ShowWindow(hwnd, SW_SHOWNORMAL);
@@ -393,21 +393,21 @@ void Window::Show() const noexcept {
     }
 }
 
-void Window::Hide() const noexcept {
+void NativeWindow::Hide() const noexcept {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
         ::ShowWindow(hwnd, SW_HIDE);
     }
 }
 
-void Window::Close() const noexcept {
+void NativeWindow::Close() const noexcept {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
         PostMessageW(hwnd, WM_CLOSE, 0, 0);
     }
 }
 
-void Window::Minimize() const noexcept
+void NativeWindow::Minimize() const noexcept
 {
     if (auto* platform = CurrentPlatform()) {
         if (auto* chrome = platform->Chrome()) {
@@ -416,7 +416,7 @@ void Window::Minimize() const noexcept
     }
 }
 
-void Window::ToggleMaximize() const noexcept
+void NativeWindow::ToggleMaximize() const noexcept
 {
     if (auto* platform = CurrentPlatform()) {
         if (auto* chrome = platform->Chrome()) {
@@ -426,7 +426,7 @@ void Window::ToggleMaximize() const noexcept
     }
 }
 
-void Window::SetChromeMode(NeoWPF::Contracts::ChromeMode mode) const noexcept
+void NativeWindow::SetChromeMode(NeoWPF::Contracts::ChromeMode mode) const noexcept
 {
     if (auto* platform = CurrentPlatform()) {
         if (auto* chrome = platform->Chrome()) {
@@ -435,7 +435,7 @@ void Window::SetChromeMode(NeoWPF::Contracts::ChromeMode mode) const noexcept
     }
 }
 
-NeoWPF::Contracts::ChromeMode Window::GetChromeMode() const noexcept
+NeoWPF::Contracts::ChromeMode NativeWindow::GetChromeMode() const noexcept
 {
     if (auto* platform = CurrentPlatform()) {
         if (auto* chrome = platform->Chrome()) {
@@ -445,7 +445,7 @@ NeoWPF::Contracts::ChromeMode Window::GetChromeMode() const noexcept
     return NeoWPF::Contracts::ChromeMode::Native;
 }
 
-void Window::SetContent(std::shared_ptr<NeoWPF::UI::Visual> content) noexcept
+void NativeWindow::SetContent(std::shared_ptr<NeoWPF::UI::Visual> content) noexcept
 {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
@@ -456,7 +456,7 @@ void Window::SetContent(std::shared_ptr<NeoWPF::UI::Visual> content) noexcept
     m_content = std::move(content);
 }
 
-std::shared_ptr<NeoWPF::UI::Visual> Window::GetContent() const noexcept
+std::shared_ptr<NeoWPF::UI::Visual> NativeWindow::GetContent() const noexcept
 {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
@@ -466,7 +466,7 @@ std::shared_ptr<NeoWPF::UI::Visual> Window::GetContent() const noexcept
     return m_content;
 }
 
-void Window::SetTitleBar(std::shared_ptr<NeoWPF::UI::Visual> titleBar) noexcept
+void NativeWindow::SetTitleBar(std::shared_ptr<NeoWPF::UI::Visual> titleBar) noexcept
 {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
@@ -477,7 +477,7 @@ void Window::SetTitleBar(std::shared_ptr<NeoWPF::UI::Visual> titleBar) noexcept
     m_titleBar = std::move(titleBar);
 }
 
-std::shared_ptr<NeoWPF::UI::Visual> Window::GetTitleBar() const noexcept
+std::shared_ptr<NeoWPF::UI::Visual> NativeWindow::GetTitleBar() const noexcept
 {
     HWND hwnd = static_cast<HWND>(m_nativeHandle);
     if (hwnd) {
@@ -487,7 +487,7 @@ std::shared_ptr<NeoWPF::UI::Visual> Window::GetTitleBar() const noexcept
     return m_titleBar;
 }
 
-void Window::SetWindowContent(void* nativeHandle, std::shared_ptr<NeoWPF::UI::Visual> content)
+void NativeWindow::SetWindowContent(void* nativeHandle, std::shared_ptr<NeoWPF::UI::Visual> content)
 {
     HWND hwnd = static_cast<HWND>(nativeHandle);
     if (!hwnd) {
@@ -505,7 +505,7 @@ void Window::SetWindowContent(void* nativeHandle, std::shared_ptr<NeoWPF::UI::Vi
     }
 }
 
-std::shared_ptr<NeoWPF::UI::Visual> Window::GetWindowContent(void* nativeHandle)
+std::shared_ptr<NeoWPF::UI::Visual> NativeWindow::GetWindowContent(void* nativeHandle)
 {
     HWND hwnd = static_cast<HWND>(nativeHandle);
     if (!hwnd) {
@@ -521,7 +521,7 @@ std::shared_ptr<NeoWPF::UI::Visual> Window::GetWindowContent(void* nativeHandle)
     return nullptr;
 }
 
-void Window::SetWindowTitleBar(void* nativeHandle, std::shared_ptr<NeoWPF::UI::Visual> titleBar)
+void NativeWindow::SetWindowTitleBar(void* nativeHandle, std::shared_ptr<NeoWPF::UI::Visual> titleBar)
 {
     HWND hwnd = static_cast<HWND>(nativeHandle);
     if (!hwnd) {
@@ -550,7 +550,7 @@ void Window::SetWindowTitleBar(void* nativeHandle, std::shared_ptr<NeoWPF::UI::V
     }
 }
 
-std::shared_ptr<NeoWPF::UI::Visual> Window::GetWindowTitleBar(void* nativeHandle)
+std::shared_ptr<NeoWPF::UI::Visual> NativeWindow::GetWindowTitleBar(void* nativeHandle)
 {
     HWND hwnd = static_cast<HWND>(nativeHandle);
     if (!hwnd) {
@@ -566,7 +566,7 @@ std::shared_ptr<NeoWPF::UI::Visual> Window::GetWindowTitleBar(void* nativeHandle
     return nullptr;
 }
 
-void* Window::CreateWindow(void* hInst, const wchar_t* title, int w, int h, bool transparent)
+void* NativeWindow::CreateWindow(void* hInst, const wchar_t* title, int w, int h, bool transparent)
 {
     HINSTANCE hInstance = static_cast<HINSTANCE>(hInst);
     EnsureNeoWPFWindowClass(hInstance);

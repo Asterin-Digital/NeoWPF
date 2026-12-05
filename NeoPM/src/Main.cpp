@@ -5,7 +5,9 @@
 #include <NeoPM/Utils/Logger.h>
 #include <Winux/Winux.h>
 
-int NeoWPF::Core::Entry(const NeoWPF::Core::LaunchContext& launch) {
+using namespace NeoWPF;
+
+int Entry(const LaunchContext& launch) {
     auto& logger = NeoPM::Utils::Logger::Instance();
     const auto platform = Winux::Platform::Initialize();
     if (platform.Failed()) {

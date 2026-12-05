@@ -280,6 +280,7 @@ if(BUILD_TESTING)
             PRIVATE
                 NEOWPF_ENABLE_RUNTIME_XAML
                 NEOWPF_INTERNAL_BUILD
+                NEOPM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
             )
 
     include(GoogleTest)

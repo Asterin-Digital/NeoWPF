@@ -30,7 +30,7 @@ namespace NeoWPF::Platform {
 
     @internal
 */
-class Window {
+class NativeWindow {
 public:
     /*
         @summary
@@ -40,8 +40,8 @@ public:
     */
     using ResizeCallback = std::function<void(int,int)>;
 
-    Window() noexcept = default;
-    explicit Window(void* nativeHandle) noexcept : m_nativeHandle(nativeHandle) {}
+    NativeWindow() noexcept = default;
+    explicit NativeWindow(void* nativeHandle) noexcept : m_nativeHandle(nativeHandle) {}
     /*
         @summary
         Returns the native window handle.
