@@ -3,6 +3,7 @@ package com.asterin.neowpf.android.surface
 import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.Looper
+import android.os.Message
 import android.view.Surface
 import androidx.test.filters.SdkSuppress
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +18,56 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 26)
 class TextureLeaseRegistryTests {
+    @Test
+    fun rejectedMainLooperPostCanRetryNativeReleaseWithoutReleasingTwice() {
+        val mainHandler = object : Handler(Looper.getMainLooper()) {
+            var acceptsPosts = false
+
+            override fun sendMessageAtTime(
+                message: Message,
+                uptimeMillis: Long,
+            ): Boolean {
+                return acceptsPosts && super.sendMessageAtTime(message, uptimeMillis)
+            }
+        }
+        var releaseCount = 0
+        var acknowledgementCount = 0
+        val registry = TextureLeaseRegistry(
+            mainHandler = mainHandler,
+            requestNativeRetirement = { _, _ -> true },
+            acknowledgeNativeRelease = { _, _ ->
+                acknowledgementCount++
+                true
+            },
+            releaseObjects = { _, _ -> releaseCount++ }
+        )
+        val texture = SurfaceTexture(false)
+        val surface = Surface(texture)
+
+        try {
+            assertTrue(registry.register(11, 13, texture, surface) {})
+            assertTrue(registry.detach(11, 13))
+
+            var postRejected = false
+            try {
+                registry.onNativeReleaseReady(11, 13)
+            } catch (_: IllegalStateException) {
+                postRejected = true
+            }
+            assertTrue(postRejected)
+
+            mainHandler.acceptsPosts = true
+            assertTrue(registry.onNativeReleaseReady(11, 13))
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            assertEquals(1, releaseCount)
+            assertEquals(1, acknowledgementCount)
+        } finally {
+            surface.release()
+            texture.release()
+        }
+    }
+
     @Test
     fun nativeReleaseReadyBeforeDetachReleasesObjectsOnlyAfterDetach() {
         val events = mutableListOf<String>()
@@ -102,6 +153,7 @@ class TextureLeaseRegistryTests {
     @Test
     fun closingHostRejectsNewLeasesButKeepsAcceptedLeaseReleasable() {
         val acknowledgements = mutableListOf<Pair<Long, Long>>()
+        var retirementRequests = 0
         val existingTexture = SurfaceTexture(false)
         val existingSurface = Surface(existingTexture)
         val rejectedTexture = SurfaceTexture(false)
@@ -114,6 +166,7 @@ class TextureLeaseRegistryTests {
                 requestNativeRetirement = { hostId, leaseToken ->
                     assertEquals(31L, hostId)
                     assertEquals(41L, leaseToken)
+                    retirementRequests++
                     true
                 },
                 acknowledgeNativeRelease = { hostId, leaseToken ->
@@ -131,6 +184,8 @@ class TextureLeaseRegistryTests {
                 released.add(31L to 41L)
             })
             assertTrue(registryWithNative.closeHost(31))
+            assertTrue(registryWithNative.closeHost(31))
+            assertTrue(registryWithNative.detach(31, 41))
             assertFalse(registryWithNative.register(
                 31,
                 42,
@@ -143,6 +198,9 @@ class TextureLeaseRegistryTests {
 
             assertEquals(listOf(31L to 41L), acknowledgements)
             assertEquals(listOf(31L to 41L), released)
+            assertEquals(1, retirementRequests)
+            assertFalse(registryWithNative.detach(31, 41))
+            assertFalse(registryWithNative.onNativeReleaseReady(31, 41))
         } finally {
             existingSurface.release()
             existingTexture.release()

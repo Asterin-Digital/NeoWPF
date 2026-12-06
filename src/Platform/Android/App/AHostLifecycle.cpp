@@ -30,6 +30,14 @@ void AHostLifecycle::EndCallback() noexcept
     }
 }
 
+void AHostLifecycle::WaitForCallbackDrain() noexcept
+{
+    std::unique_lock<std::mutex> lock(m_mutex);
+    m_changed.wait(lock, [this] {
+        return m_inFlightCallbacks == 0;
+    });
+}
+
 bool AHostLifecycle::CompleteApplication() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);

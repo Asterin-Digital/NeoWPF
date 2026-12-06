@@ -345,6 +345,7 @@ private:
 
     struct Event {
         EventType type = EventType::SurfaceDestroyed;
+        std::uint64_t sequence = 0;
         ANativeWindow* nativeWindow = nullptr;
         std::int64_t hostId = 0;
         std::uint64_t surfaceLeaseId = 0;
@@ -411,6 +412,10 @@ private:
     std::atomic<bool> m_scaleFactorAvailable{false};
     mutable std::mutex m_eventMutex;
     std::deque<Event> m_events;
+    std::uint64_t m_lastAcceptedEventSequence = 0;
+    std::uint64_t m_processedEventSequence = 0;
+    std::uint64_t m_retirementFenceSequence = 0;
+    bool m_retirementFenceCaptured = false;
     ALooper* m_looper = nullptr;
     bool m_stopped = false;
 };

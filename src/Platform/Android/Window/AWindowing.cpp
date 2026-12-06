@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <limits>
 #include <utility>
 #include <unistd.h>
@@ -225,9 +226,11 @@ void AWindowing::CloseWindow(void* nativeWindowHandle) noexcept
     const auto surfaceLeaseId = window->SurfaceLeaseId();
     const bool hasSurface = window->GetNativeWindow(
         generationId, nativeWindow, lifetimeToken);
+    const bool ownsSurfaceRetirement =
+        hasSurface && window->BeginRetirement(generationId, surfaceLeaseId);
     if (!NeoWPF::Core::CloseWindowAsync(
             nativeWindowHandle,
-            [window, generationId, surfaceLeaseId, hasSurface](
+            [window, generationId, surfaceLeaseId, ownsSurfaceRetirement](
                 const NeoWPF::Result<void>& result) {
                 if (result.Fail()) {
                     NeoWPF::Diagnostics::Catastrophic(
@@ -235,8 +238,8 @@ void AWindowing::CloseWindow(void* nativeWindowHandle) noexcept
                         result.Error().c_str());
                     return;
                 }
-                if (hasSurface && !window->ReleaseNativeWindow(
-                                      generationId, surfaceLeaseId)) {
+                if (ownsSurfaceRetirement &&
+                    !window->ReleaseNativeWindow(generationId, surfaceLeaseId)) {
                     NeoWPF::Diagnostics::Catastrophic(
                         "Android window lost its surface lease before retirement");
                 }
@@ -275,10 +278,21 @@ bool AWindowing::PumpMessages(std::chrono::milliseconds timeout)
         timeout, std::chrono::milliseconds::zero(),
         std::chrono::milliseconds(std::numeric_limits<int>::max()));
     ALooper_pollOnce(static_cast<int>(boundedTimeout.count()), nullptr, nullptr, nullptr);
+    ProcessEvents();
+
+    bool activityAlive = false;
+    bool retirementFenceDrained = false;
     {
-        ProcessEvents();
+        std::lock_guard<std::mutex> lock(m_eventMutex);
+        activityAlive = m_activityAlive.load(std::memory_order_acquire);
+        retirementFenceDrained =
+            !m_retirementFenceCaptured ||
+            m_processedEventSequence >= m_retirementFenceSequence;
     }
-    return m_activityAlive.load(std::memory_order_acquire) && !m_windows.empty();
+    if (!activityAlive && !retirementFenceDrained) {
+        return true;
+    }
+    return activityAlive && !m_windows.empty();
 }
 
 int AWindowing::ExitCode() const noexcept
@@ -289,7 +303,15 @@ int AWindowing::ExitCode() const noexcept
 void AWindowing::RequestQuit(int exitCode) noexcept
 {
     m_exitCode.store(exitCode, std::memory_order_release);
-    QueueActivityDestroyed();
+    {
+        std::lock_guard<std::mutex> lock(m_eventMutex);
+        m_activityAlive.store(false, std::memory_order_release);
+        if (!m_retirementFenceCaptured) {
+            m_retirementFenceSequence = m_lastAcceptedEventSequence;
+            m_retirementFenceCaptured = true;
+        }
+    }
+    WakeEventPump();
 }
 
 void AWindowing::ShowFatalError(const std::wstring&, const std::wstring& message) noexcept
@@ -321,30 +343,50 @@ bool AWindowing::QueueSurfaceAvailable(
         }
         return false;
     }
-    {
+
+    bool queued = false;
+    std::size_t queueSize = 0;
+    bool activityAlive = false;
+    try {
         std::lock_guard<std::mutex> lock(m_eventMutex);
-        if (!m_activityAlive.load(std::memory_order_acquire)) {
-            NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Platform,
-                NeoWPF::Diagnostics::Level::Trace,
-                "[Android/Surface] rejected native window: nativeWindow=%p extent=%ux%u activityAlive=0 queued=%zu",
-                nativeWindow, width, height, m_events.size());
-            ANativeWindow_release(nativeWindow);
-            return false;
+        activityAlive = m_activityAlive.load(std::memory_order_acquire);
+        if (!m_stopped && activityAlive &&
+            m_lastAcceptedEventSequence !=
+                std::numeric_limits<std::uint64_t>::max()) {
+            Event event;
+            event.type = EventType::SurfaceAvailable;
+            event.sequence = m_lastAcceptedEventSequence + 1;
+            event.nativeWindow = nativeWindow;
+            event.hostId = hostId;
+            event.surfaceLeaseId = surfaceLeaseId;
+            event.width = width;
+            event.height = height;
+            m_events.push_back(std::move(event));
+            m_lastAcceptedEventSequence += 1;
+            queued = true;
         }
-        Event event;
-        event.type = EventType::SurfaceAvailable;
-        event.nativeWindow = nativeWindow;
-        event.hostId = hostId;
-        event.surfaceLeaseId = surfaceLeaseId;
-        event.width = width;
-        event.height = height;
-        m_events.push_back(std::move(event));
+        queueSize = m_events.size();
+    } catch (const std::exception& exception) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android surface event enqueue failed: %s", exception.what());
+    } catch (...) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android surface event enqueue failed");
+    }
+
+    if (!queued) {
         NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Platform,
             NeoWPF::Diagnostics::Level::Trace,
-            "[Android/Surface] queued native window: nativeWindow=%p extent=%ux%u activityAlive=%d queued=%zu",
-            nativeWindow, width, height,
-            m_activityAlive.load(std::memory_order_relaxed) ? 1 : 0, m_events.size());
+            "[Android/Surface] rejected native window: nativeWindow=%p extent=%ux%u activityAlive=%d queued=%zu",
+            nativeWindow, width, height, activityAlive ? 1 : 0, queueSize);
+        ANativeWindow_release(nativeWindow);
+        return false;
     }
+
+    NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Platform,
+        NeoWPF::Diagnostics::Level::Trace,
+        "[Android/Surface] queued native window: nativeWindow=%p extent=%ux%u activityAlive=1 queued=%zu",
+        nativeWindow, width, height, queueSize);
     WakeEventPump();
     return true;
 }
@@ -354,20 +396,40 @@ bool AWindowing::QueueSurfaceDestroyed(std::uint64_t surfaceLeaseId) noexcept
     if (surfaceLeaseId == 0) {
         return false;
     }
-    {
+    try {
         std::lock_guard<std::mutex> lock(m_eventMutex);
         if (m_stopped) {
             return false;
         }
+        if (!m_activityAlive.load(std::memory_order_acquire) ||
+            m_retirementFenceCaptured) {
+            // Window or host shutdown already owns retirement of accepted surfaces.
+            return true;
+        }
+        if (m_lastAcceptedEventSequence ==
+            std::numeric_limits<std::uint64_t>::max()) {
+            return false;
+        }
         Event event;
         event.type = EventType::SurfaceDestroyed;
+        event.sequence = m_lastAcceptedEventSequence + 1;
         event.surfaceLeaseId = surfaceLeaseId;
         m_events.push_back(std::move(event));
+        m_lastAcceptedEventSequence += 1;
         NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Platform,
             NeoWPF::Diagnostics::Level::Trace,
             "[Android/Surface] queued destroy: lease=%llu stopped=%d queued=%zu",
             static_cast<unsigned long long>(surfaceLeaseId),
             m_stopped ? 1 : 0, m_events.size());
+    } catch (const std::exception& exception) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android surface-destroy event enqueue failed: %s",
+            exception.what());
+        return false;
+    } catch (...) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android surface-destroy event enqueue failed");
+        return false;
     }
     WakeEventPump();
     return true;
@@ -381,17 +443,30 @@ bool AWindowing::QueueSurfaceResized(
     if (surfaceLeaseId == 0) {
         return false;
     }
-    {
+    try {
         std::lock_guard<std::mutex> lock(m_eventMutex);
-        if (m_stopped || !m_activityAlive.load(std::memory_order_acquire)) {
+        if (m_stopped || !m_activityAlive.load(std::memory_order_acquire) ||
+            m_lastAcceptedEventSequence ==
+                std::numeric_limits<std::uint64_t>::max()) {
             return false;
         }
         Event event;
         event.type = EventType::SurfaceResized;
+        event.sequence = m_lastAcceptedEventSequence + 1;
         event.surfaceLeaseId = surfaceLeaseId;
         event.width = width;
         event.height = height;
         m_events.push_back(std::move(event));
+        m_lastAcceptedEventSequence += 1;
+    } catch (const std::exception& exception) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android surface-resize event enqueue failed: %s",
+            exception.what());
+        return false;
+    } catch (...) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android surface-resize event enqueue failed");
+        return false;
     }
     WakeEventPump();
     return true;
@@ -399,7 +474,10 @@ bool AWindowing::QueueSurfaceResized(
 
 void AWindowing::QueueActivityDestroyed() noexcept
 {
-    m_activityAlive.store(false, std::memory_order_release);
+    {
+        std::lock_guard<std::mutex> lock(m_eventMutex);
+        m_activityAlive.store(false, std::memory_order_release);
+    }
     WakeEventPump();
 }
 
@@ -424,12 +502,16 @@ bool AWindowing::WaitForSurface(std::chrono::seconds timeout)
 
 void AWindowing::Stop() noexcept
 {
-    m_activityAlive.store(false, std::memory_order_release);
     std::deque<Event> pendingEvents;
     {
         std::lock_guard<std::mutex> lock(m_eventMutex);
         if (m_stopped) {
             return;
+        }
+        m_activityAlive.store(false, std::memory_order_release);
+        if (!m_retirementFenceCaptured) {
+            m_retirementFenceSequence = m_lastAcceptedEventSequence;
+            m_retirementFenceCaptured = true;
         }
         m_looper = nullptr;
         m_stopped = true;
@@ -489,6 +571,11 @@ void AWindowing::ProcessEvents() noexcept
         case EventType::SurfaceDestroyed:
             ProcessSurfaceDestroyed(event.surfaceLeaseId);
             break;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(m_eventMutex);
+            m_processedEventSequence = event.sequence;
         }
     }
 }

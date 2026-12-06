@@ -39,6 +39,13 @@ public:
     void EndCallback() noexcept;
     /*
         @summary
+        Waits for all admitted callbacks to finish.
+
+        @internal
+    */
+    void WaitForCallbackDrain() noexcept;
+    /*
+        @summary
         Marks the application entry as completed.
 
         @returns

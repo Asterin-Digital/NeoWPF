@@ -248,8 +248,18 @@ internal class TextureLeaseRegistry(
     }
 
     private fun postRelease(key: LeaseKey, lease: Lease) {
-        postMain {
-            release(key, lease)
+        try {
+            postMain {
+                release(key, lease)
+            }
+        } catch (exception: IllegalStateException) {
+            synchronized(lock) {
+                if (leases[key] === lease &&
+                    lease.state == LeaseState.ReleaseQueued) {
+                    lease.state = LeaseState.AwaitingNativeRelease
+                }
+            }
+            throw exception
         }
     }
 
@@ -302,8 +312,18 @@ internal class TextureLeaseRegistry(
     }
 
     private fun postAcknowledgement(key: LeaseKey, lease: Lease) {
-        postMain {
-            acknowledge(key, lease)
+        try {
+            postMain {
+                acknowledge(key, lease)
+            }
+        } catch (exception: IllegalStateException) {
+            synchronized(lock) {
+                if (leases[key] === lease &&
+                    lease.state == LeaseState.AcknowledgementQueued) {
+                    lease.state = LeaseState.JavaObjectsReleased
+                }
+            }
+            throw exception
         }
     }
 

@@ -226,6 +226,15 @@ bool AHost::Destroy(JNIEnv* environment) noexcept
 
 void AHost::ReapApplication() noexcept
 {
+    m_lifecycle.WaitForCallbackDrain();
+
+    if (auto* const platform = CurrentAndroidPlatform()) {
+        platform->Windowing().RequestQuit(0);
+    } else {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android host retirement could not find its platform");
+    }
+    m_lifecycle.MarkRetirementPumpRequested();
     m_lifecycle.WaitForRetirement();
 
     if (m_applicationThread.joinable()) {
@@ -446,10 +455,6 @@ bool DestroyAHost(
             return false;
         }
 
-        if (auto* const platform = CurrentAndroidPlatform()) {
-            platform->Windowing().RequestQuit(0);
-        }
-        host->Lifecycle().MarkRetirementPumpRequested();
     } else {
         std::lock_guard<std::mutex> lock(registry.mutex);
         registry.destroyInProgress = false;

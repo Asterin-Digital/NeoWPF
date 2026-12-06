@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <deque>
 #include <exception>
 #include <mutex>
@@ -56,7 +57,6 @@ void RunJniCommandQueue(
                 return;
             }
             command = commands.pending.front();
-            commands.pending.pop_front();
         }
 
         AEnvironment attachedEnvironment(javaVm);
@@ -64,27 +64,30 @@ void RunJniCommandQueue(
         if (!environment) {
             NeoWPF::Diagnostics::Catastrophic(
                 "Could not attach the Android JNI command thread");
-            {
+        } else {
+            environment->CallStaticVoidMethod(
+                bridgeClass,
+                releaseSurfaceLeaseMethod,
+                static_cast<jlong>(command.hostId),
+                static_cast<jlong>(command.surfaceLeaseId));
+            if (!AClearPendingException(
+                    environment, "NativeBridge.releaseSurfaceLease")) {
                 std::lock_guard<std::mutex> lock(commands.mutex);
-                commands.pending.push_front(command);
+                commands.pending.pop_front();
+                continue;
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-            continue;
         }
 
-        environment->CallStaticVoidMethod(
-            bridgeClass,
-            releaseSurfaceLeaseMethod,
-            static_cast<jlong>(command.hostId),
-            static_cast<jlong>(command.surfaceLeaseId));
-        if (AClearPendingException(
-                environment, "NativeBridge.releaseSurfaceLease")) {
-            {
-                std::lock_guard<std::mutex> lock(commands.mutex);
-                commands.pending.push_front(command);
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        std::unique_lock<std::mutex> lock(commands.mutex);
+        if (commands.stopping) {
+            NeoWPF::Diagnostics::Catastrophic(
+                "Android JNI command queue stopped with an undelivered surface release");
+            return;
         }
+        commands.changed.wait_for(
+            lock, std::chrono::milliseconds(50), [&commands] {
+                return commands.stopping;
+            });
     }
 }
 
@@ -225,6 +228,7 @@ void AStopJniCommandQueue(JNIEnv* environment) noexcept
     auto& commands = Commands();
     std::thread worker;
     jclass bridgeClass = nullptr;
+    std::size_t undeliveredCommands = 0;
     {
         std::lock_guard<std::mutex> lock(commands.mutex);
         if (!commands.started) {
@@ -244,7 +248,14 @@ void AStopJniCommandQueue(JNIEnv* environment) noexcept
         commands.releaseSurfaceLeaseMethod = nullptr;
         commands.started = false;
         commands.stopping = false;
+        undeliveredCommands = commands.pending.size();
         commands.pending.clear();
+    }
+
+    if (undeliveredCommands != 0) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android JNI command queue discarded %zu undelivered surface releases",
+            undeliveredCommands);
     }
 
     AEnvironment attachedEnvironment(AGetJavaVm());

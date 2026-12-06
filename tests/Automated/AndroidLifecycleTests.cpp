@@ -37,6 +37,32 @@ TEST(AndroidHostLifecycleTests, DestroyClosesAdmissionWithoutWaiting)
     EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
 }
 
+TEST(AndroidHostLifecycleTests, CallbackDrainWaitCompletesAfterAdmittedCallbacksEnd)
+{
+    AHostLifecycle lifecycle;
+    ASSERT_TRUE(lifecycle.BeginCallback());
+    ASSERT_TRUE(lifecycle.BeginCallback());
+
+    std::promise<void> waitStarted;
+    std::promise<void> waitFinished;
+    auto waitStartedFuture = waitStarted.get_future();
+    auto waitFinishedFuture = waitFinished.get_future();
+    std::thread waitThread([&lifecycle, &waitStarted, &waitFinished] {
+        waitStarted.set_value();
+        lifecycle.WaitForCallbackDrain();
+        waitFinished.set_value();
+    });
+
+    waitStartedFuture.wait();
+    EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
+    lifecycle.EndCallback();
+    EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
+    lifecycle.EndCallback();
+    waitFinishedFuture.wait();
+    waitThread.join();
+    EXPECT_TRUE(lifecycle.IsCallbackDrainComplete());
+}
+
 TEST(AndroidHostLifecycleTests, ReaperWaitNotificationDoesNotBlockRetirementRequest)
 {
     AHostLifecycle lifecycle;
