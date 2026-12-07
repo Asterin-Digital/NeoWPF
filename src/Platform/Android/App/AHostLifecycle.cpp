@@ -2,6 +2,33 @@
 
 namespace NeoWPF::Platform::Android {
 
+bool AHostLifecycle::BeginPendingStart() noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_state != State::Active || m_applicationFinished ||
+        m_threadFinished || m_inFlightCallbacks != 0) {
+        return false;
+    }
+
+    m_state = State::PendingStart;
+    return true;
+}
+
+bool AHostLifecycle::ActivatePendingStart() noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_state == State::Active) {
+        return true;
+    }
+    if (m_state != State::PendingStart) {
+        return false;
+    }
+
+    m_state = State::Active;
+    m_changed.notify_all();
+    return true;
+}
+
 bool AHostLifecycle::BeginCallback() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -41,7 +68,7 @@ void AHostLifecycle::WaitForCallbackDrain() noexcept
 bool AHostLifecycle::CompleteApplication() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_applicationFinished) {
+    if (m_applicationFinished || m_state == State::PendingStart) {
         return false;
     }
 
@@ -68,10 +95,11 @@ void AHostLifecycle::MarkThreadFinished() noexcept
 void AHostLifecycle::BeginDestroy() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_state == State::Destroyed) {
+    if (m_state == State::Destroying || m_state == State::Destroyed) {
         return;
     }
 
+    m_stateBeforeDestroy = m_state;
     m_state = State::Destroying;
     m_changed.notify_all();
 }
@@ -83,9 +111,7 @@ void AHostLifecycle::CancelDestroy() noexcept
         return;
     }
 
-    m_state = m_applicationFinished
-        ? State::ApplicationCompleted
-        : State::Active;
+    m_state = m_stateBeforeDestroy;
     m_retirementPumpRequested = false;
     m_changed.notify_all();
 }

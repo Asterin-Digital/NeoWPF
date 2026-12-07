@@ -14,12 +14,36 @@ namespace NeoWPF::Platform::Android {
 class AHostLifecycle final {
 public:
     enum class State {
+        PendingStart,
         Active,
         ApplicationCompleted,
         Destroying,
         Destroyed,
     };
 
+    /*
+        @summary
+        Reserves a host for serialized startup.
+
+        @details
+        Callback admission remains open while the host waits for activation.
+
+        @internal
+    */
+    bool BeginPendingStart() noexcept;
+    /*
+        @summary
+        Activates a host after serialized startup.
+
+        @details
+        Activation follows release of the previously active process host.
+
+        @returns
+        True when the host can start or is already active.
+
+        @internal
+    */
+    bool ActivatePendingStart() noexcept;
     /*
         @summary
         Acquires a callback lease.
@@ -63,7 +87,11 @@ public:
     void MarkThreadFinished() noexcept;
     /*
         @summary
-        Closes callback admission and starts retirement.
+        Closes host callback admission and starts retirement.
+
+        @details
+        All surface-release acknowledgements must complete before this
+        transition.
 
         @internal
     */
@@ -139,6 +167,7 @@ private:
     std::condition_variable m_changed;
     std::size_t m_inFlightCallbacks = 0;
     State m_state = State::Active;
+    State m_stateBeforeDestroy = State::Active;
     bool m_applicationFinished = false;
     bool m_threadFinished = false;
     bool m_retirementPumpRequested = false;

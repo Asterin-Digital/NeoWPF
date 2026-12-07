@@ -8,8 +8,10 @@ See LICENSE file in the project root for full license text.
 #include <NeoWPF/Feedback/Result.h>
 #include <NeoWPF/Platform/Android/AHostLifecycle.h>
 
+#include <android/native_window.h>
 #include <jni.h>
 
+#include <deque>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -107,10 +109,64 @@ private:
         std::filesystem::path applicationDataDirectory,
         NeoWPF::Result<std::optional<std::string>> dataUri,
         int densityDpi) noexcept;
+    friend void FinalizeAHost(jlong handle) noexcept;
 
     void RunApplication() noexcept;
     void RequestFinishActivity() noexcept;
     void ReleaseJavaReferences(JNIEnv* environment) noexcept;
+    /*
+        @summary
+        Releases buffered host resources after a queued start fails.
+
+        @returns
+        True when every accepted lease release was queued.
+
+        @internal
+    */
+    bool FailPendingStart() noexcept;
+
+    enum class PendingEventType {
+        SurfaceAvailable,
+        SurfaceDestroyed,
+        SurfaceResized,
+        DensityChanged,
+    };
+
+    struct PendingEvent final {
+        PendingEventType type;
+        ANativeWindow* nativeWindow = nullptr;
+        jlong surfaceLeaseId = 0;
+        unsigned int width = 0;
+        unsigned int height = 0;
+        int densityDpi = 0;
+    };
+
+    /*
+        @summary
+        Queues host work until its process-wide platform is available.
+
+        @param event
+        Pending lifecycle or surface event.
+
+        @returns
+        True when the event was queued or applied.
+
+        @internal
+    */
+    bool QueueEvent(PendingEvent event) noexcept;
+    /*
+        @summary
+        Applies a pending event to the registered Android platform.
+
+        @param event
+        Pending lifecycle or surface event.
+
+        @returns
+        True when the platform accepted the event.
+
+        @internal
+    */
+    bool ApplyEvent(const PendingEvent& event) noexcept;
 
     const jlong m_handle;
     JavaVM* const m_javaVm;
@@ -122,6 +178,11 @@ private:
     const int m_initialDensityDpi;
     AHostLifecycle m_lifecycle;
     std::thread m_applicationThread;
+    std::mutex m_startMutex;
+    std::deque<PendingEvent> m_pendingEvents;
+    bool m_started = false;
+    bool m_startFailed = false;
+    bool m_startFailureHandled = false;
     bool m_javaReferencesReleased = false;
     std::mutex m_surfaceLeasesMutex;
     std::unordered_set<jlong> m_surfaceLeases;

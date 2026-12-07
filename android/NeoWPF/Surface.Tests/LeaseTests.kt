@@ -69,7 +69,7 @@ class TextureLeaseRegistryTests {
     }
 
     @Test
-    fun nativeReleaseReadyBeforeDetachReleasesObjectsOnlyAfterDetach() {
+    fun releaseAcknowledgementPrecedesLeaseCompletionAndRejectsLateOrStaleSignals() {
         val events = mutableListOf<String>()
         val registry = TextureLeaseRegistry(
             mainHandler = Handler(Looper.getMainLooper()),
@@ -94,15 +94,25 @@ class TextureLeaseRegistryTests {
         val surface = Surface(texture)
 
         try {
-            assertTrue(registry.register(17, 23, texture, surface) {})
+            assertTrue(registry.register(17, 23, texture, surface) {
+                events.add("lease completed")
+            })
+            assertFalse(registry.onNativeReleaseReady(17, 24))
+            assertFalse(registry.onNativeReleaseReady(18, 23))
+            assertTrue(registry.onNativeReleaseReady(17, 23))
             assertTrue(registry.onNativeReleaseReady(17, 23))
             assertTrue(events.isEmpty())
             assertTrue(registry.detach(17, 23))
 
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
-            assertEquals(listOf("surface", "texture", "acknowledged"), events)
+            assertEquals(
+                listOf("surface", "texture", "acknowledged", "lease completed"),
+                events,
+            )
             assertFalse(registry.onNativeReleaseReady(17, 23))
+            assertFalse(registry.onNativeReleaseReady(17, 24))
+            assertFalse(registry.onNativeReleaseReady(18, 23))
         } finally {
             surface.release()
             texture.release()

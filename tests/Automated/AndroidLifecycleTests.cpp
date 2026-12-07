@@ -10,6 +10,35 @@ namespace {
 
 using NeoWPF::Platform::Android::AHostLifecycle;
 
+TEST(AndroidHostLifecycleTests, PendingStartAdmitsCallbacksBeforeActivation)
+{
+    AHostLifecycle lifecycle;
+
+    ASSERT_TRUE(lifecycle.BeginPendingStart());
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::PendingStart);
+    EXPECT_FALSE(lifecycle.CompleteApplication());
+    ASSERT_TRUE(lifecycle.BeginCallback());
+    lifecycle.EndCallback();
+
+    EXPECT_TRUE(lifecycle.ActivatePendingStart());
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Active);
+    EXPECT_TRUE(lifecycle.CompleteApplication());
+}
+
+TEST(AndroidHostLifecycleTests, CancelledPendingStartRestoresCallbackAdmission)
+{
+    AHostLifecycle lifecycle;
+
+    ASSERT_TRUE(lifecycle.BeginPendingStart());
+    lifecycle.BeginDestroy();
+    EXPECT_FALSE(lifecycle.BeginCallback());
+    lifecycle.CancelDestroy();
+
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::PendingStart);
+    EXPECT_TRUE(lifecycle.BeginCallback());
+    lifecycle.EndCallback();
+}
+
 TEST(AndroidHostLifecycleTests, CompletesApplicationOnlyOnce)
 {
     AHostLifecycle lifecycle;
@@ -35,6 +64,33 @@ TEST(AndroidHostLifecycleTests, DestroyClosesAdmissionWithoutWaiting)
     lifecycle.EndCallback();
     EXPECT_TRUE(lifecycle.IsCallbackDrainComplete());
     EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
+}
+
+TEST(AndroidHostLifecycleTests, LateCallbacksAreRejectedWhileAdmittedCallbackDrains)
+{
+    AHostLifecycle lifecycle;
+    std::promise<void> callbackEntered;
+    std::promise<void> allowCallbackToFinish;
+    auto callbackEnteredFuture = callbackEntered.get_future();
+    auto allowCallbackToFinishFuture = allowCallbackToFinish.get_future();
+    ASSERT_TRUE(lifecycle.BeginCallback());
+    std::thread callbackThread(
+        [&lifecycle, &callbackEntered, &allowCallbackToFinishFuture] {
+            callbackEntered.set_value();
+            allowCallbackToFinishFuture.wait();
+            lifecycle.EndCallback();
+        });
+
+    callbackEnteredFuture.wait();
+    lifecycle.BeginDestroy();
+
+    EXPECT_FALSE(lifecycle.BeginCallback());
+    EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
+
+    allowCallbackToFinish.set_value();
+    callbackThread.join();
+
+    EXPECT_TRUE(lifecycle.IsCallbackDrainComplete());
 }
 
 TEST(AndroidHostLifecycleTests, CallbackDrainWaitCompletesAfterAdmittedCallbacksEnd)
