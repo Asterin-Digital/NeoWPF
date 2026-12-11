@@ -93,6 +93,7 @@ bool AttachChildToParent(Visual* parent,
 
 void Visual::AddVisualChild(const std::shared_ptr<Visual>& child)
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (!child) return;
 
     // [tree-mtx]
@@ -146,6 +147,7 @@ void Visual::AddVisualChild(const std::shared_ptr<Visual>& child)
 
 void Visual::AddChild(const std::shared_ptr<Visual>& child)
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (!child) return;
 
     // [tree-mtx]
@@ -190,12 +192,14 @@ void Visual::AddChild(const std::shared_ptr<Visual>& child)
 
 void Visual::RemoveVisualChild(const std::shared_ptr<Visual>& child)
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (!child) return;
     RemoveVisualChild(child.get());
 }
 
 void Visual::RemoveVisualChild(Visual* child)
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (!child) return;
 
     // [tree-mtx]
@@ -223,6 +227,7 @@ void Visual::RemoveVisualChild(Visual* child)
 
 void Visual::RemoveFromParent()
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (m_parent) {
         m_parent->RemoveVisualChild(this);
     }
@@ -230,6 +235,7 @@ void Visual::RemoveFromParent()
 
 std::vector<Visual*> Visual::GetVisualChildren() const
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     // [tree-mtx]
     std::lock_guard<std::recursive_mutex> lock(m_visualTreeMutex);
 
@@ -245,6 +251,7 @@ std::vector<Visual*> Visual::GetVisualChildren() const
 
 std::vector<Visual*> Visual::GetVisualDescendants() const
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     std::vector<Visual*> descendants;
     const auto visit = [&descendants](Visual* current, const auto& visit) -> void {
         if (!current) {
@@ -265,6 +272,7 @@ std::vector<Visual*> Visual::GetVisualDescendants() const
 
 std::vector<Visual*> Visual::GetVisualChildrenInZOrder() const
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     // [tree-mtx]
     std::lock_guard<std::recursive_mutex> lock(m_visualTreeMutex);
 
@@ -283,6 +291,7 @@ std::vector<Visual*> Visual::GetVisualChildrenInZOrder() const
 
 std::vector<Visual*> Visual::GetLogicalChildren() const
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     // [tree-mtx]
     std::lock_guard<std::recursive_mutex> lock(m_visualTreeMutex);
 
@@ -298,6 +307,7 @@ std::vector<Visual*> Visual::GetLogicalChildren() const
 
 void Visual::AddLogicalChild(const std::shared_ptr<Visual>& child)
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (!child) return;
 
     // [tree-mtx]
@@ -310,6 +320,7 @@ void Visual::AddLogicalChild(const std::shared_ptr<Visual>& child)
 */
 void Visual::MarkTreeDirty()
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (!CanRunVisualLifecycle()) {
         return;
     }
@@ -322,6 +333,7 @@ void Visual::MarkTreeDirty()
 
 void Visual::MarkLayoutDirty()
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (!CanRunVisualLifecycle()) {
         return;
     }
@@ -335,6 +347,7 @@ void Visual::MarkLayoutDirty()
 
 void Visual::Initialize()
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (!CanRunVisualLifecycle() || m_isInitialized || m_initializationInProgress) {
         return;
     }
@@ -401,12 +414,14 @@ Visual::Visual()
 
 Visual* Visual::GetParent() const noexcept
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     std::lock_guard<std::recursive_mutex> lock(m_visualTreeMutex);
     return m_parent;
 }
 
 void Visual::SetParent(Visual* parent) noexcept
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     std::lock_guard<std::recursive_mutex> lock(m_visualTreeMutex);
     m_parent = parent;
 }

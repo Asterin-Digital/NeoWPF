@@ -1,4 +1,5 @@
 #include <NeoWPF/UI/Animation/AnimationController.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/UI/Animation/Core/Clock.h>
 #include <NeoWPF/UI/Animation/Core/AnimationClock.h>
 #include <NeoWPF/UI/Animation/Storyboards/Storyboard.h>
@@ -161,6 +162,7 @@ void ResetAnimations() {
 }
 
 void Tick() {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     auto& animations = GetAnimations();
     static thread_local bool isTicking = false;
     if (isTicking) {

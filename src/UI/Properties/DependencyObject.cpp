@@ -7,14 +7,43 @@
 #include <NeoWPF/UI/Properties/DependencyObject.h>
 #include <NeoWPF/UI/Properties/DependencyProperty.h>
 #include <NeoWPF/UI/Properties/Converters/CommonConverters.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <stdexcept>
 
 namespace NeoWPF::UI::Properties {
+
+/*
+Useful note:
+
+  SetValue, binding refresh, animation, or another value source
+                           |
+                           v
+                    SetValueInternal
+              re entry check, coerce, store
+                           |
+                           v
+                     GetRawValue
+     Animation > Responsive > Local > Expression
+             > Trigger > Style > Theme
+             > inherited value > metadata default
+                           |
+                           v
+          NotifyDependencyPropertyChanged
+             property callback, then handlers
+                           |
+                           v
+              OnDependencyPropertyChanged
+
+Clearing a stored value lets GetRawValue pick the next winner.
+Some responsive and clear paths skip notification when the effective
+value stays the same.
+*/
 
 void DependencyObject::SetValueInternal(const DependencyProperty& property,
                                        std::any value,
                                        PropertyValueSource source)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (m_isApplyingPropertyValue) {
         return;
     }
@@ -83,6 +112,7 @@ void DependencyObject::SetValueInternal(const DependencyProperty& property,
 
 void DependencyObject::ClearResponsiveValue(const DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     const auto value = m_responsiveValues.find(&property);
     if (value == m_responsiveValues.end()) {
         return;
@@ -100,6 +130,7 @@ void DependencyObject::ClearResponsiveValue(const DependencyProperty& property)
 void DependencyObject::SetBindingExpression(const DependencyProperty& property,
                                            std::shared_ptr<::NeoWPF::UI::Data::BindingExpression> expression)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (auto currentExpression = GetBindingExpression(property)) {
         currentExpression->Detach();
     }
@@ -116,6 +147,7 @@ std::shared_ptr<::NeoWPF::UI::Data::BindingExpression> DependencyObject::GetBind
 
 void DependencyObject::ClearBindingExpression(const DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     m_bindingExpressions.erase(&property);
     m_expressionValues.erase(&property);
     m_localValues.erase(&property);
@@ -125,6 +157,7 @@ void DependencyObject::SetLocaleExpression(
     const DependencyProperty& property,
     std::shared_ptr<::NeoWPF::UI::Localization::LocaleExpression> expression)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     ClearLocaleExpression(property);
     m_localeExpressions[&property] = std::move(expression);
 }
@@ -140,6 +173,7 @@ DependencyObject::GetLocaleExpression(const DependencyProperty& property) const
 
 void DependencyObject::ClearLocaleExpression(const DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (auto it = m_localeExpressions.find(&property); it != m_localeExpressions.end()) {
         if (it->second) {
             it->second->Detach();
@@ -151,6 +185,7 @@ void DependencyObject::ClearLocaleExpression(const DependencyProperty& property)
 
 void DependencyObject::ClearLocaleExpressionValue(const DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     const std::any oldValue = GetRawValue(property);
     const bool hadExpression = m_localeExpressions.find(&property) != m_localeExpressions.end() ||
                                m_expressionValues.find(&property) != m_expressionValues.end();
@@ -189,6 +224,7 @@ void DependencyObject::NotifyDependencyPropertyChanged(const DependencyProperty&
 
 void DependencyObject::RefreshBindingExpressions()
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     for (auto& [property, expression] : m_bindingExpressions) {
         if (expression) {
             expression->Refresh();
@@ -199,6 +235,7 @@ void DependencyObject::RefreshBindingExpressions()
 std::size_t DependencyObject::AddDependencyPropertyChangedHandler(const DependencyProperty& property,
                                                                 std::function<void(const std::any&, const std::any&)> handler)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     const auto handlerId = m_nextDependencyPropertyChangedHandlerId++;
     m_dependencyPropertyChangedHandlers[&property].emplace(handlerId, std::move(handler));
     return handlerId;
@@ -207,6 +244,7 @@ std::size_t DependencyObject::AddDependencyPropertyChangedHandler(const Dependen
 void DependencyObject::RemoveDependencyPropertyChangedHandler(const DependencyProperty& property,
                                                             std::size_t handlerId)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (auto it = m_dependencyPropertyChangedHandlers.find(&property); it != m_dependencyPropertyChangedHandlers.end()) {
         it->second.erase(handlerId);
         if (it->second.empty()) {
@@ -253,6 +291,7 @@ PropertyValueSource DependencyObject::GetValueSource(const DependencyProperty& p
 
 std::any DependencyObject::GetRawValue(const DependencyProperty& property) const
 {
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
     if (auto it = m_animatedValues.find(&property); it != m_animatedValues.end()) {
         return it->second;
     }
@@ -346,6 +385,7 @@ void DependencyObject::SetValueAnimated(const DependencyProperty& property, cons
 
 void DependencyObject::ClearAnimatedValue(const DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     const auto animatedValue = m_animatedValues.find(&property);
     if (animatedValue == m_animatedValues.end()) {
         return;
@@ -404,6 +444,7 @@ void DependencyObject::ClearBinding(const DependencyProperty* property)
 
 void DependencyObject::ClearValue(const DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     const auto localValue = m_localValues.find(&property);
     if (localValue == m_localValues.end()) {
         return;

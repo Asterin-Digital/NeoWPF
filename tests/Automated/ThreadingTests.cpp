@@ -21,6 +21,8 @@ TEST(ThreadingTests, RegistersMainThreadAffinity)
 
     EXPECT_TRUE(NeoWPF::Core::Threading::ThreadAffinity::IsMainThread());
     EXPECT_FALSE(NeoWPF::Core::Threading::ThreadAffinity::IsRenderThread());
+    NEOWPF_ASSERT_APPLICATION_THREAD();
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
 
     NeoWPF::Core::Threading::ThreadAffinity::ClearMainThread();
 }
@@ -30,10 +32,46 @@ TEST(ThreadingTests, DetectsRenderThreadRegistration)
     NeoWPF::Core::Threading::ThreadAffinity::RegisterRenderThread();
 
     EXPECT_TRUE(NeoWPF::Core::Threading::ThreadAffinity::IsRenderThread());
+    EXPECT_TRUE(NeoWPF::Core::Threading::ThreadAffinity::IsRenderThreadRegistered());
     EXPECT_FALSE(NeoWPF::Core::Threading::ThreadAffinity::IsMainThread());
+    NEOWPF_ASSERT_RENDER_THREAD();
 
     NeoWPF::Core::Threading::ThreadAffinity::ClearRenderThread();
+    EXPECT_FALSE(NeoWPF::Core::Threading::ThreadAffinity::IsRenderThreadRegistered());
 }
+
+TEST(ThreadingTests, AffinityAssertionsAllowUnregisteredTestThreads)
+{
+    NEOWPF_ASSERT_APPLICATION_THREAD();
+    NEOWPF_ASSERT_RENDER_THREAD();
+    NEOWPF_ASSERT_NOT_RENDER_THREAD();
+}
+
+#ifndef NDEBUG
+TEST(ThreadingTests, ApplicationThreadAssertionRejectsWorkerThread)
+{
+    NeoWPF::Core::Threading::ThreadAffinity::RegisterMainThread();
+    EXPECT_DEATH(
+        {
+            std::thread worker([] { NEOWPF_ASSERT_APPLICATION_THREAD(); });
+            worker.join();
+        },
+        "");
+    NeoWPF::Core::Threading::ThreadAffinity::ClearMainThread();
+}
+
+TEST(ThreadingTests, RenderThreadAssertionRejectsNonRenderThread)
+{
+    NeoWPF::Core::Threading::ThreadAffinity::RegisterRenderThread();
+    EXPECT_DEATH(
+        {
+            std::thread worker([] { NEOWPF_ASSERT_RENDER_THREAD(); });
+            worker.join();
+        },
+        "");
+    NeoWPF::Core::Threading::ThreadAffinity::ClearRenderThread();
+}
+#endif
 
 TEST(ThreadingTests, RenderAffinityBelongsToTheRegisteredWorker)
 {

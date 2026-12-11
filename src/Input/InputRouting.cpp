@@ -1,4 +1,5 @@
 #include <NeoWPF/Input/InputManager.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/Input/Core/RoutedEvent.h>
 #include <NeoWPF/UI/Core/Element/UIElement.h>
 
@@ -7,6 +8,7 @@ namespace NeoWPF::Input
     void InputManager::RoutePointerEvent(NeoWPF::UI::UIElement* targetElement,
                                          const Core::PointerEventArgs& eventArgs)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         if (!targetElement) {
             return;
         }
@@ -53,6 +55,7 @@ namespace NeoWPF::Input
                                          Core::RoutedKeyboardEventArgs& args,
                                          const Core::RoutedEvent& eventDef)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         if (!targetElement)
         {
             return;

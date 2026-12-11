@@ -1,25 +1,30 @@
 #include <NeoWPF/UI/Core/Element/UIElement.h>
 #include <NeoWPF/UI/Properties/DependencyObject.h>
 #include <NeoWPF/UI/Properties/DependencyProperty.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 
 namespace NeoWPF::UI {
 
 void UIElement::InvalidateVisual() {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     m_isDirty = true;
     MarkTreeDirty();
 }
 
 void UIElement::InvalidateMeasure() {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     m_isDirty = true;
     MarkLayoutDirty();
 }
 
 void UIElement::InvalidateArrange() {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     m_isDirty = true;
     MarkLayoutDirty();
 }
 
 void UIElement::ClearDirty() noexcept {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     m_isDirty = false;
     ClearTreeDirty();
 }

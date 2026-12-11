@@ -1,4 +1,5 @@
 #include <NeoWPF/UI/Core/Element/UIElement.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/UI/Core/Element/FrameworkElement.h>
 #include <NeoWPF/Input/Core/RoutedEvent.h>
 #include <NeoWPF/UI/Animation/AnimationController.h>
@@ -486,6 +487,7 @@ bool UIElement::HasRoutedEventHandler(const NeoWPF::Input::Core::RoutedEvent& ro
 
 void UIElement::RaiseEvent(NeoWPF::Input::Core::RoutedEventArgs* args)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (!args || !args->GetRoutedEvent()) {
         return;
     }

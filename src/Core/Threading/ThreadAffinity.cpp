@@ -84,4 +84,10 @@ bool ThreadAffinity::IsRenderThread() noexcept
     return GetCurrentThreadKind() == ThreadKind::Render;
 }
 
+bool ThreadAffinity::IsRenderThreadRegistered() noexcept
+{
+    std::lock_guard<std::mutex> lock(AffinityMutex());
+    return RenderThreadId() != ThreadId{};
+}
+
 }

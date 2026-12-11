@@ -7,6 +7,7 @@
 #include <NeoWPF/UI/Animation/Storyboards/Storyboard.h>
 #include <NeoWPF/UI/Properties/DependencyProperty.h>
 #include <NeoWPF/UI/Properties/Converters/CommonConverters.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/Diagnostics/Logger.h>
 #include <NeoWPF/Diagnostics/CallStackTracer.h>
 #include <algorithm>
@@ -720,6 +721,7 @@ void FrameworkElement::MeasureOverride(double availableWidth, double availableHe
 
 void FrameworkElement::Measure(double availableWidth, double availableHeight)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     std::unordered_map<
         FrameworkElement*,
         std::vector<const Properties::DependencyProperty*>> desiredValues;
@@ -815,6 +817,7 @@ void FrameworkElement::Measure(double availableWidth, double availableHeight)
 
 void FrameworkElement::Arrange(double finalWidth, double finalHeight)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (s_frameworkElementLogging) {
         NeoWPF::Diagnostics::LogInfo(
             "[FrameworkElement::Arrange] Type=%s, Final=(%g x %g)",

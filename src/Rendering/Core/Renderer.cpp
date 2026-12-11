@@ -1,4 +1,5 @@
 #include <NeoWPF/Platform/PlatformRegistry.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/Rendering/Renderer.h>
 #include <NeoWPF/Diagnostics/Logger.h>
 
@@ -201,6 +202,7 @@ std::uint64_t NeoWPF::Rendering::CommandList::ComputeHash() const noexcept
 
 bool NeoWPF::Rendering::Renderer_Initialize(const RenderSurface& surface)
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Renderer,
         NeoWPF::Diagnostics::Level::Trace,
         "[Renderer/Surface] initialize request: handle=%p generation=%llu valid=%d",
@@ -253,6 +255,7 @@ bool NeoWPF::Rendering::Renderer_Initialize(const RenderSurface& surface)
 NeoWPF::Result<void> NeoWPF::Rendering::Renderer_DestroySurface(
     const RenderSurface& surface)
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     if (!surface.nativeWindowHandle || !surface.generation) {
         return NeoWPF::Fail<std::string>{
             "Renderer surface destruction requires a valid generation"};
@@ -305,6 +308,7 @@ NeoWPF::Result<void> NeoWPF::Rendering::Renderer_DestroySurface(
 
 NeoWPF::Result<void> NeoWPF::Rendering::Renderer_Shutdown()
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     std::vector<RenderSurface> surfaces;
     surfaces.reserve(s_windowStates.size());
     for (const auto& [key, state] : s_windowStates) {
@@ -331,6 +335,7 @@ NeoWPF::Result<void> NeoWPF::Rendering::Renderer_Shutdown()
 
 void NeoWPF::Rendering::Renderer_Resize(const RenderSurface& surface, unsigned int w, unsigned int h)
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     auto surfaceUse = surface.TryAcquireUse();
     if (!surfaceUse.owns_lock()) {
         return;
@@ -360,6 +365,7 @@ void NeoWPF::Rendering::Renderer_Resize(const RenderSurface& surface, unsigned i
 
 void NeoWPF::Rendering::Renderer_BeginFrame(const RenderSurface& surface)
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     auto surfaceUse = surface.TryAcquireUse();
     if (!surfaceUse.owns_lock()) {
         return;
@@ -376,6 +382,7 @@ void NeoWPF::Rendering::Renderer_BeginFrame(const RenderSurface& surface)
 void NeoWPF::Rendering::Renderer_Execute(
     const RenderSurface& surface, const CommandList& cmd, double scaleFactor)
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     if (!std::isfinite(scaleFactor) || scaleFactor <= 0.0) {
         NeoWPF::Diagnostics::Catastrophic(
             "Render commands rejected because the window scale is invalid");
@@ -414,6 +421,7 @@ void NeoWPF::Rendering::Renderer_Execute(
 
 void NeoWPF::Rendering::Renderer_Present(const RenderSurface& surface)
 {
+    NEOWPF_ASSERT_RENDER_THREAD();
     auto surfaceUse = surface.TryAcquireUse();
     if (!surfaceUse.owns_lock()) {
         return;

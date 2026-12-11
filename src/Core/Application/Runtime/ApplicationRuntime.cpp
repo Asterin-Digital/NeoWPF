@@ -83,6 +83,7 @@ void LayoutVisualTree(NeoWPF::UI::Visual* rootVisual,
 
 void BuildVisualTreeCommands(NeoWPF::UI::Visual* rootVisual, NeoWPF::Rendering::CommandList& buildCommandList)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (!rootVisual || !NeoWPF::Core::Threading::ThreadAffinity::IsMainThread()) {
         return;
     }
@@ -254,6 +255,7 @@ void BuildWindowCommands(
     unsigned int height,
     bool layoutRequired)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     NEO_WPF_STARTUP_ACTION("BuildWindowCommands");
     const auto layoutStart = std::chrono::steady_clock::now();
     const double logicalWidth = static_cast<double>(width) / windowSession.scaleFactor;
@@ -406,6 +408,7 @@ void StartRenderThread()
     s_appState.renderThreadInitFailed = false;
     s_appState.renderThread = std::thread([]() {
     NeoWPF::Core::Threading::ThreadAffinity::RegisterRenderThread();
+    NEOWPF_ASSERT_RENDER_THREAD();
         auto* platform = NeoWPF::Platform::CurrentPlatform();
         try {
             bool surfacesInitialized = true;
@@ -667,6 +670,7 @@ void ShutdownApp()
 int RunMessageLoop()
 {
     NeoWPF::Core::Threading::ThreadAffinity::RegisterMainThread();
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     auto* platform = NeoWPF::Platform::CurrentPlatform();
     auto& windowing = platform->Windowing();
     std::vector<void*> initialWindows;

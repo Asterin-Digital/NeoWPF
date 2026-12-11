@@ -1,4 +1,5 @@
 #include <NeoWPF/Input/InputManager.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/Diagnostics/Logger.h>
 #include <NeoWPF/UI/Core/Element/UIElement.h>
 
@@ -15,6 +16,7 @@ namespace NeoWPF::Input
 
     void InputManager::SetFocusedElement(NeoWPF::UI::UIElement* element)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         if (m_focusedElement == element)
         {
             return;

@@ -1,4 +1,5 @@
 #include <NeoWPF/Diagnostics/DeveloperWarnings.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/UI/Data/BindingOperations.h>
 #include <NeoWPF/UI/Data/BindingExpression.h>
 
@@ -8,6 +9,7 @@ std::shared_ptr<BindingExpression> BindingOperations::SetBinding(Properties::Dep
                                                                  const Properties::DependencyProperty& property,
                                                                  const Binding& binding)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     auto expression = std::make_shared<BindingExpression>(target, property, binding);
     target.SetBindingExpression(property, expression);
     expression->Attach();
@@ -45,6 +47,7 @@ std::shared_ptr<BindingExpression> BindingOperations::SetBinding(Properties::Dep
 void BindingOperations::ClearBinding(Properties::DependencyObject& target,
                                      const Properties::DependencyProperty& property)
 {
+    NEOWPF_ASSERT_APPLICATION_THREAD();
     if (auto expression = target.GetBindingExpression(property)) {
         expression->Detach();
     }

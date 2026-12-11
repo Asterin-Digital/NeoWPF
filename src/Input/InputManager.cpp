@@ -1,4 +1,5 @@
 #include <NeoWPF/Input/InputManager.h>
+#include <NeoWPF/Core/Threading/ThreadAffinity.h>
 #include <NeoWPF/Input/Keyboard.h>
 #include <NeoWPF/Diagnostics/Logger.h>
 #include <NeoWPF/Diagnostics/PerformanceMetrics.h>
@@ -95,6 +96,7 @@ namespace NeoWPF::Input
 
     void InputManager::Reset()
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         auto* focusedElement = m_focusedElement;
         m_focusedElement = nullptr;
         m_rootElement = nullptr;
@@ -113,6 +115,7 @@ namespace NeoWPF::Input
 
     void InputManager::SetRootElement(NeoWPF::UI::UIElement* root)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         if (m_rootElement == root)
         {
             return;
@@ -134,6 +137,7 @@ namespace NeoWPF::Input
 
     void InputManager::NotifyVisualTreeReplaced(NeoWPF::UI::Visual* oldRoot)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         if (!oldRoot) {
             NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Input, NeoWPF::Diagnostics::Level::Debug,
                 "[Input] Full visual-tree reset: root=%p focus=%p",
@@ -199,11 +203,13 @@ namespace NeoWPF::Input
 
     void InputManager::SetOverlayElements(const std::vector<std::shared_ptr<NeoWPF::UI::Visual>>& overlays)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         m_overlayElements = overlays;
     }
 
     void InputManager::SubmitPointerEvent(const Core::PointerEventArgs& eventArgs)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         const PointerKey pointerKey{m_rootElement, eventArgs.GetPointerId()};
         auto* target = static_cast<NeoWPF::UI::UIElement*>(nullptr);
         if (eventArgs.GetPhase() == Core::PointerPhase::Leave) {
@@ -294,6 +300,7 @@ namespace NeoWPF::Input
     bool InputManager::SetPointerCapture(std::uint32_t pointerId,
                                          NeoWPF::UI::UIElement* element)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         if (!element || !m_rootElement) {
             return false;
         }
@@ -310,11 +317,13 @@ namespace NeoWPF::Input
 
     void InputManager::ReleasePointerCapture(std::uint32_t pointerId) noexcept
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         m_pointerCaptures.erase(PointerKey{m_rootElement, pointerId});
     }
 
     void InputManager::ProcessKeyboardInput(int keyCode, bool isKeyDown, wchar_t charCode, int repeatCount)
     {
+        NEOWPF_ASSERT_APPLICATION_THREAD();
         NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Input, NeoWPF::Diagnostics::Level::Debug,
             "[Input] Key %s: key=%d char=%u repeat=%d focus=%p",
             isKeyDown ? "down" : "up", keyCode, static_cast<unsigned int>(charCode), repeatCount,
