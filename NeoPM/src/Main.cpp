@@ -1,11 +1,11 @@
-#include <NeoWPF/NeoWPF.h>
+#include <NeoWPF/Core/Application/Startup/LaunchContext.h>
 
 #include <NeoPM/Core/CommandParser.h>
 #include <NeoPM/UI/Application.h>
 #include <NeoPM/Utils/Logger.h>
 #include <Winux/Winux.h>
 
-using namespace NeoWPF;
+namespace NeoWPF::Core {
 
 int Entry(const LaunchContext& launch) {
     auto& logger = NeoPM::Utils::Logger::Instance();
@@ -34,4 +34,6 @@ int Entry(const LaunchContext& launch) {
     }
 
     return command->Execute();
+}
+
 }

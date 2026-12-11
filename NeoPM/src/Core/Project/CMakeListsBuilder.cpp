@@ -37,7 +37,7 @@ namespace NeoPM::Core::Project {
         {
             if (!configuration) {
                 stream << "    if(NOT DEFINED NEOWPF_INCLUDE_DIRECTORIES)\n"
-                       << "        set(NEOWPF_INCLUDE_DIRECTORIES \"${CMAKE_CURRENT_SOURCE_DIR}/../NeoWPF/include\")\n"
+                       << "        set(NEOWPF_INCLUDE_DIRECTORIES \"\")\n"
                        << "    endif()\n"
                        << "    if(NOT DEFINED NEOWPF_SDK_VERSION)\n"
                        << "        set(NEOWPF_SDK_VERSION \"\")\n"
@@ -173,6 +173,23 @@ namespace NeoPM::Core::Project {
             ss << "endif()\n";
         }
         ss << "\n";
+        if (!m_sdkPlatforms.empty()) {
+            ss << "if(NOT NEOWPF_INCLUDE_DIRECTORIES OR NOT NEOWPF_LIBRARY_DEBUG OR "
+               << "NOT NEOWPF_LIBRARY_RELEASE OR NOT NEOWPF_ENTRY_OBJECT)\n";
+            ss << "    message(FATAL_ERROR \"NeoWPF SDK paths are not configured for "
+               << "${CMAKE_SYSTEM_NAME}. Set NEOWPF_INCLUDE_DIRECTORIES, "
+               << "NEOWPF_LIBRARY_DEBUG, NEOWPF_LIBRARY_RELEASE, and "
+               << "NEOWPF_ENTRY_OBJECT in the matching configure preset before "
+               << "building for ${CMAKE_SYSTEM_NAME}.\")\n";
+            ss << "endif()\n\n";
+            ss << "if(NOT EXISTS \"${NEOWPF_LIBRARY_DEBUG}\" OR NOT EXISTS \"${NEOWPF_LIBRARY_RELEASE}\")\n";
+            ss << "    message(FATAL_ERROR \"Pinned NeoWPF SDK libraries are missing for ${NEOWPF_SDK_VERSION}\")\n";
+            ss << "endif()\n\n";
+            ss << "if(NOT EXISTS \"${NEOWPF_ENTRY_OBJECT}\")\n";
+            ss << "    message(FATAL_ERROR \"Pinned NeoWPF SDK entry object is missing for ${NEOWPF_SDK_VERSION}\")\n";
+            ss << "endif()\n\n";
+        }
+
         ss << "set(_NEOWPF_HAS_HEADERS FALSE)\n";
         ss << "set(_NEONAML_HAS_HEADERS FALSE)\n";
         ss << "foreach(_NEOWPF_INCLUDE_DIRECTORY IN LISTS NEOWPF_INCLUDE_DIRECTORIES)\n";
@@ -186,14 +203,6 @@ namespace NeoPM::Core::Project {
         ss << "if(NOT _NEOWPF_HAS_HEADERS OR NOT _NEONAML_HAS_HEADERS)\n";
         ss << "    message(FATAL_ERROR \"NEOWPF_INCLUDE_DIRECTORIES must contain NeoWPF and NeoNaml headers\")\n";
         ss << "endif()\n\n";
-        if (!m_sdkPlatforms.empty()) {
-            ss << "if(NOT EXISTS \"${NEOWPF_LIBRARY_DEBUG}\" OR NOT EXISTS \"${NEOWPF_LIBRARY_RELEASE}\")\n";
-            ss << "    message(FATAL_ERROR \"Pinned NeoWPF SDK libraries are missing for ${NEOWPF_SDK_VERSION}\")\n";
-            ss << "endif()\n\n";
-            ss << "if(NOT EXISTS \"${NEOWPF_ENTRY_OBJECT}\")\n";
-            ss << "    message(FATAL_ERROR \"Pinned NeoWPF SDK entry object is missing for ${NEOWPF_SDK_VERSION}\")\n";
-            ss << "endif()\n\n";
-        }
 
         ss << "add_executable(" << m_projectName << "\n";
         for (const auto& file : m_compileFiles) {
@@ -249,7 +258,6 @@ namespace NeoPM::Core::Project {
             const std::string& platform,
             const std::string& presetName) {
             const auto* sdk = FindPlatformConfiguration(m_sdkPlatforms, platform);
-            if (!sdk && !m_sdkPlatforms.empty()) return;
 
             json cacheVariables = {
                 {"CMAKE_BUILD_TYPE", "Debug"},
@@ -261,7 +269,15 @@ namespace NeoPM::Core::Project {
                 cacheVariables["NEOWPF_LIBRARY_RELEASE"] = NormalizeCMakePath(sdk->releaseLibraryPath.string());
                 cacheVariables["NEOWPF_ENTRY_OBJECT"] = NormalizeCMakePath(sdk->entryObjectPath.string());
             } else {
-                cacheVariables["NEOWPF_INCLUDE_DIRECTORIES"] = "${sourceDir}/../NeoWPF/include";
+                if (!m_sdkPlatforms.empty()) {
+                    cacheVariables["NEOWPF_INCLUDE_DIRECTORIES"] = "";
+                    cacheVariables["NEOWPF_SDK_VERSION"] = "";
+                    cacheVariables["NEOWPF_LIBRARY_DEBUG"] = "";
+                    cacheVariables["NEOWPF_LIBRARY_RELEASE"] = "";
+                    cacheVariables["NEOWPF_ENTRY_OBJECT"] = "";
+                } else {
+                    cacheVariables["NEOWPF_INCLUDE_DIRECTORIES"] = "${sourceDir}/../NeoWPF/include";
+                }
             }
 
             presets["configurePresets"].push_back({

@@ -129,6 +129,7 @@ TEST(ProjectTypeTests, NewCommandUsesExtendedUmbrellaOnlyInGeneratedSources) {
     checkTemplate(appTemplate, "auto appContent =", "auto xamlContent =");
     EXPECT_NE(mainWindowTemplate.find("class MainWindow : public Window"), std::string_view::npos);
     EXPECT_NE(appTemplate.find("int Entry(const LaunchContext& launch)"), std::string_view::npos);
+    EXPECT_NE(appTemplate.find("namespace NeoWPF::Core {"), std::string_view::npos);
 }
 
 TEST(ProjectTypeTests, MapsPlatformPresetsToTheirPinnedSdkInstallations) {
@@ -195,4 +196,43 @@ TEST(ProjectTypeTests, MapsPlatformPresetsToTheirPinnedSdkInstallations) {
     EXPECT_EQ((*linuxPreset)["cacheVariables"]["NEOWPF_ENTRY_OBJECT"],
         (linuxRoot / "Entry" / "NeoWPF.Linux.Entry.o").generic_string());
     EXPECT_EQ(cmakeContent.find("NEOWPF_ROOT"), std::string::npos);
+}
+
+TEST(ProjectTypeTests, LeavesMissingPlatformSdkPathsUnset) {
+    TemporaryProjectDirectory directory;
+    NeoPM::Core::Project::CMakeListsBuilder builder("SampleApp");
+    const auto windowsRoot = directory.Path() / "SDK" / "Windows-x64" / "1.4.0";
+    const std::map<std::string, NeoPM::Contracts::SdkPlatformConfiguration> sdkPlatforms{
+        {"Windows", {
+            "1.4.0",
+            {windowsRoot / "include"},
+            windowsRoot / "Debug" / "NeoWPF.Windows.Debug.lib",
+            windowsRoot / "Release" / "NeoWPF.Windows.Release.lib",
+            windowsRoot / "Entry" / "NeoWPF.Windows.Entry.obj"}}};
+    auto context = MakeContext(directory.Path());
+    context.sdkPlatforms = sdkPlatforms;
+    builder.SetSdkPlatforms(sdkPlatforms);
+
+    ASSERT_TRUE(builder.Generate(context));
+
+    std::ifstream cmakeInput(directory.Path() / "CMakeLists.txt");
+    const std::string cmakeContent{
+        std::istreambuf_iterator<char>(cmakeInput),
+        std::istreambuf_iterator<char>()};
+    EXPECT_NE(cmakeContent.find("NEOWPF_LIBRARY_DEBUG, NEOWPF_LIBRARY_RELEASE, and"), std::string::npos);
+    EXPECT_NE(cmakeContent.find("before building for ${CMAKE_SYSTEM_NAME}"), std::string::npos);
+
+    std::ifstream presetsInput(directory.Path() / "CMakePresets.json");
+    const nlohmann::json presets = nlohmann::json::parse(std::string{
+        std::istreambuf_iterator<char>(presetsInput),
+        std::istreambuf_iterator<char>()});
+    const auto linuxPreset = std::find_if(
+        presets["configurePresets"].begin(),
+        presets["configurePresets"].end(),
+        [](const auto& preset) { return preset["name"] == "linux-base"; });
+    ASSERT_NE(linuxPreset, presets["configurePresets"].end());
+    EXPECT_EQ((*linuxPreset)["cacheVariables"]["NEOWPF_INCLUDE_DIRECTORIES"], "");
+    EXPECT_EQ((*linuxPreset)["cacheVariables"]["NEOWPF_LIBRARY_DEBUG"], "");
+    EXPECT_EQ((*linuxPreset)["cacheVariables"]["NEOWPF_LIBRARY_RELEASE"], "");
+    EXPECT_EQ((*linuxPreset)["cacheVariables"]["NEOWPF_ENTRY_OBJECT"], "");
 }

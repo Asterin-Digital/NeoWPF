@@ -96,14 +96,14 @@ namespace NeoPM::Core::Commands {
             "#include <" + m_projectName + "/Xaml.h>\n"
             "#include <" + m_projectName + "/AssemblyInfo.h>\n"
             "#include <" + m_projectName + "/Generated/Resources.generated.h>\n"
-            "\n"
-            "using namespace NeoWPF;\n\n"
+            "\n\n"
             "namespace " + m_projectName + " {\n"
             "    App::App()\n"
             "    {\n"
             "        InitializeComponent();\n"
             "    }\n"
             "}\n\n"
+            "namespace NeoWPF::Core {\n"
             "int Entry(const LaunchContext& launch) {\n"
             "    auto app = New<" + m_projectName + "::App>();\n"
             "    Application::SetCurrent(app);\n"
@@ -122,10 +122,11 @@ namespace NeoPM::Core::Commands {
             "            std::make_unique<ExternalFileResourceProvider>(\n"
             "                executableDirectory.Value()));\n"
             "    }\n"
-            "    " + m_projectName + "::Resources::RegisterAll();\n\n"
+            "    ::" + m_projectName + "::Resources::RegisterAll();\n\n"
             "    auto mainWindow = New<" + m_projectName + "::MainWindow>();\n"
             "    auto window = runtimeApp.CreateWindow(mainWindow, 900, 680);\n\n"
             "    return Application::Run();\n"
+            "}\n"
             "}\n";
 
         auto xamlContent =
@@ -239,20 +240,32 @@ namespace NeoPM::Core::Commands {
                 logger.Error("NewCommand", "No complete SDK is available for the current platform");
                 return false;
             }
-            for (const auto& [platform, architecture] : {
-                     std::pair<std::string, std::string>{"Windows", "x64"},
-                     {"Linux", "x64"}}) {
-                const auto installation = sdkManager.GetSdkInstallation(platform, architecture);
-                if (!installation) {
-                    logger.Error("NewCommand", "No pinned SDK is installed for " + platform + "-" + architecture);
-                    return false;
-                }
-                sdkPlatforms.emplace(platform, NeoPM::Contracts::SdkPlatformConfiguration{
-                    installation->version,
-                    installation->includeDirectories,
-                    installation->debugLibraryPath,
-                    installation->releaseLibraryPath,
-                    installation->entryObjectPath});
+            const std::string platform = NEOPM_SDK_PLATFORM;
+            const std::string architecture = NEOPM_SDK_ARCHITECTURE;
+            const auto installation = sdkManager.GetSdkInstallation(platform, architecture);
+            if (!installation) {
+                logger.Error(
+                    "NewCommand",
+                    "No pinned SDK is installed for " + platform + "-" + architecture);
+                return false;
+            }
+            sdkPlatforms.emplace(platform, NeoPM::Contracts::SdkPlatformConfiguration{
+                installation->version,
+                installation->includeDirectories,
+                installation->debugLibraryPath,
+                installation->releaseLibraryPath,
+                installation->entryObjectPath});
+        }
+
+        for (const auto* platform : {"Windows", "Linux"}) {
+            if (sdkPlatforms.find(platform) == sdkPlatforms.end()) {
+                logger.Warning(
+                    "NewCommand",
+                    "NeoWPF SDK paths for " + std::string(platform) +
+                        " were left unset. Configure NEOWPF_INCLUDE_DIRECTORIES, "
+                        "NEOWPF_LIBRARY_DEBUG, NEOWPF_LIBRARY_RELEASE, and "
+                        "NEOWPF_ENTRY_OBJECT in that platform's configure preset "
+                        "before building for " + platform + ".");
             }
         }
 
