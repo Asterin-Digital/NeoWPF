@@ -132,6 +132,14 @@ if(BUILD_TESTING AND NOT ANDROID)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/Automated/CheckExtendedUmbrellaIncludes.cmake"
     )
 
+    add_test(
+        NAME NeoWPF.EmbeddedVersion
+        COMMAND "${CMAKE_COMMAND}"
+            "-DNEOWPF_LIBRARY_FILE=$<TARGET_FILE:NeoWPF>"
+            "-DNEOWPF_EXPECTED_VERSION=NEOWPF_VERSION=${PROJECT_VERSION}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/Automated/CheckEmbeddedVersion.cmake"
+    )
+
     if(TARGET NeoWPF.DesktopEntry)
         foreach(NEOWPF_ENTRY_LINK_FIXTURE IN ITEMS
             EntryDuplicateMain

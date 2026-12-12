@@ -9,7 +9,7 @@ file(GLOB_RECURSE public_headers
 
 foreach(header IN LISTS public_headers)
     file(STRINGS "${header}" umbrella_includes
-        REGEX [[^[ \t]*#[ \t]*include[ \t]*[<"]NeoWPF/NeoWPFx[.]h[>"]]])
+        REGEX [=[^[ \t]*#[ \t]*include[ \t]*[<"]NeoWPF/NeoWPFx[.]h[>"]]=])
     if(umbrella_includes)
         message(FATAL_ERROR
             "Public header ${header} includes application-only NeoWPFx.h")

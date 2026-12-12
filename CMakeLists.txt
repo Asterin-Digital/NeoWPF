@@ -56,10 +56,29 @@ else()
 endif()
 
 set(NEOWPF_GENERATED_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/include")
+set(NEOWPF_BUILD_INFO_HEADER
+    "${NEOWPF_GENERATED_INCLUDE_DIR}/NeoWPFBuildInfo.h")
+file(MAKE_DIRECTORY "${NEOWPF_GENERATED_INCLUDE_DIR}")
+set(NEOWPF_EMBEDDED_VERSION_SOURCE
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/NeoWPFVersion.cpp")
 configure_file(
-    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/NeoWPFBuildInfo.h.in"
-    "${NEOWPF_GENERATED_INCLUDE_DIR}/NeoWPFBuildInfo.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/NeoWPFVersion.cpp.in"
+    "${NEOWPF_EMBEDDED_VERSION_SOURCE}"
     @ONLY
+)
+if(MSVC)
+    set_source_files_properties("${NEOWPF_EMBEDDED_VERSION_SOURCE}"
+        PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:/GL->")
+endif()
+add_custom_target(NeoWPF.BuildInfo
+    COMMAND "${CMAKE_COMMAND}"
+        "-DNEOWPF_BUILD_INFO_TEMPLATE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/NeoWPFBuildInfo.h.in"
+        "-DNEOWPF_BUILD_INFO_HEADER=${NEOWPF_BUILD_INFO_HEADER}"
+        "-DNEOWPF_VERSION_STRING=${PROJECT_VERSION}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GenerateNeoWPFBuildInfo.cmake"
+    BYPRODUCTS "${NEOWPF_BUILD_INFO_HEADER}"
+    VERBATIM
+    COMMENT "Generating fresh NeoWPF build info"
 )
 
 include(CTest)
@@ -451,6 +470,7 @@ target_include_directories(NeoNaml
 target_link_libraries(NeoNaml PUBLIC Cudev)
 
 add_library(NeoWPF.Foundation OBJECT ${NEOWPF_SOURCES} ${NEOWPF_HEADERS})
+add_dependencies(NeoWPF.Foundation NeoWPF.BuildInfo)
 if(ANDROID)
     set_target_properties(NeoWPF.Foundation PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
@@ -470,7 +490,6 @@ target_include_directories(NeoWPF.Foundation
 )
 target_compile_definitions(NeoWPF.Foundation
     PUBLIC
-        NEOWPF_VERSION_STRING="${PROJECT_VERSION}"
         NEOWPF_BUILD_CONFIGURATION="$<CONFIG>"
 )
 
@@ -535,10 +554,13 @@ endif()
 
 add_library(NeoWPF STATIC)
 add_library(NeoWPF::NeoWPF ALIAS NeoWPF)
+add_dependencies(NeoWPF NeoWPF.BuildInfo)
 target_sources(NeoWPF PRIVATE
     $<TARGET_OBJECTS:NeoWPF.Foundation>
     $<TARGET_OBJECTS:NeoNaml>
+    "${NEOWPF_EMBEDDED_VERSION_SOURCE}"
 )
+target_include_directories(NeoWPF PRIVATE "${NEOWPF_GENERATED_INCLUDE_DIR}")
 
 if(MSVC)
     set(NEOWPF_HARFBUZZ_DEBUG_ARCHIVE "${NEOWPF_VCPKG_TRIPLET}/debug/lib/harfbuzz.lib")

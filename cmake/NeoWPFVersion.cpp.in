@@ -1,0 +1,22 @@
+#include <NeoWPFBuildInfo.h>
+
+#if defined(_MSC_VER)
+#define NEOWPF_VERSION_KEEP __declspec(selectany)
+#elif defined(__has_attribute)
+#if __has_attribute(retain)
+#define NEOWPF_VERSION_KEEP __attribute__((used, retain, visibility("default")))
+#else
+#define NEOWPF_VERSION_KEEP __attribute__((used, visibility("default")))
+#endif
+#elif defined(__GNUC__)
+#define NEOWPF_VERSION_KEEP __attribute__((used, visibility("default")))
+#else
+#define NEOWPF_VERSION_KEEP
+#endif
+
+extern "C" {
+NEOWPF_VERSION_KEEP extern const char NeoWPFEmbeddedVersion[] =
+    "NEOWPF_VERSION=" NEOWPF_VERSION_STRING;
+}
+
+#undef NEOWPF_VERSION_KEEP
