@@ -104,6 +104,10 @@ namespace NeoPM::Core::Resources {
     ) const {
         auto oss = std::ostringstream{};
 
+        oss << "/*\n";
+        oss << "Apache 2.0 License — Copyright (c) 2026 Asterin Digital\n";
+        oss << "See LICENSE file in the NeoPM project directory for full license text.\n";
+        oss << "*/\n\n";
         oss << "#pragma once\n\n";
         oss << "#include <NeoWPF/NeoWPF.h>\n\n";
         oss << "namespace " << projectName << "::Resources {\n";
@@ -137,6 +141,10 @@ namespace NeoPM::Core::Resources {
     ) const {
         auto oss = std::ostringstream{};
 
+        oss << "/*\n";
+        oss << "Apache 2.0 License — Copyright (c) 2026 Asterin Digital\n";
+        oss << "See LICENSE file in the NeoPM project directory for full license text.\n";
+        oss << "*/\n\n";
         oss << "#include <" << projectName << "/Generated/Resources.generated.h>\n";
         oss << "#include <NeoWPF/NeoWPF.h>\n\n";
 

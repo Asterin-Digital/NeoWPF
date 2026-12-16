@@ -1,4 +1,12 @@
 /*
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+Copyright (c) 2026 Asterin Digital
+*/
+
+/*
  *============================================================*
  *
  * ███╗   ██╗███████╗ ██████╗ ██╗    ██╗██████╗ ███████╗
@@ -60,9 +68,6 @@
  * Media support is optional and requires enabling
  * NEOWPF_ENABLE_MEDIA when building NeoWPF or using NeoPM to enable it.
  *
- * Apache-2.0 License
- * Copyright (c) 2026 Asterin Digital
- * See LICENSE in the project root for the full license text.
  *
  *============================================================*
  */

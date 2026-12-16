@@ -123,6 +123,11 @@ void EmitHeader(const ResolvedXamlDocument& document,
                 const std::vector<ElementRecord>& records,
                 CppWriter& output)
 {
+    output.Line("/*");
+    output.Line("Apache 2.0 License — Copyright (c) 2026 Asterin Digital");
+    output.Line("See LICENSE file in the NeoCM project directory for full license text.");
+    output.Line("*/");
+    output.BlankLine();
     output.Line("#pragma once");
     output.BlankLine();
     output.Line("#include <NeoWPF/NeoWPF.h>");
@@ -310,6 +315,11 @@ void EmitSource(const CppEmitterOptions& options,
                 const std::vector<ElementRecord>& records,
                 CppWriter& output)
 {
+    output.Line("/*");
+    output.Line("Apache 2.0 License — Copyright (c) 2026 Asterin Digital");
+    output.Line("See LICENSE file in the NeoCM project directory for full license text.");
+    output.Line("*/");
+    output.BlankLine();
     const auto className = document.xamlClass.empty()
         ? options.componentName
         : document.xamlClass.substr(document.xamlClass.find_last_of('.') + 1);

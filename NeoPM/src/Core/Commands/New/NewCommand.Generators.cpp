@@ -7,9 +7,16 @@
 
 #include <fstream>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace NeoPM::Core::Commands {
+
+constexpr const char* kGeneratedApacheLicense =
+    "/*\n"
+    "Apache 2.0 License — Copyright (c) 2026 Asterin Digital\n"
+    "See LICENSE file in the NeoPM project directory for full license text.\n"
+    "*/\n\n";
 
     bool NewCommand::GenerateMainWindow(
         const std::filesystem::path& projectRoot
@@ -19,6 +26,7 @@ namespace NeoPM::Core::Commands {
         auto sourcePath = projectRoot / "MainWindow.xaml.cpp";
 
         auto headerContent =
+            std::string(kGeneratedApacheLicense) +
             "#pragma once\n\n"
             "#include <NeoWPF/NeoWPF.h>\n"
             "\n"
@@ -32,6 +40,7 @@ namespace NeoPM::Core::Commands {
             "}\n";
 
         auto sourceContent =
+            std::string(kGeneratedApacheLicense) +
             "#include <NeoWPF/NeoWPFx.h> // Replace with NeoWPF.h to opt out of extended global names.\n"
             "#include <" + m_projectName + "/MainWindow.xaml.h>\n\n"
             "namespace " + m_projectName + " {\n"
@@ -80,6 +89,7 @@ namespace NeoPM::Core::Commands {
         auto appPath = projectRoot / "App.xaml.cpp";
 
         auto headerContent =
+            std::string(kGeneratedApacheLicense) +
             "#pragma once\n\n"
             "#include <NeoWPF/NeoWPF.h>\n\n"
             "namespace " + m_projectName + " {\n"
@@ -92,6 +102,7 @@ namespace NeoPM::Core::Commands {
             "}\n";
 
         auto appContent =
+            std::string(kGeneratedApacheLicense) +
             "#include <NeoWPF/NeoWPFx.h> // Replace with NeoWPF.h to opt out of extended global names.\n"
             "#include <" + m_projectName + "/Xaml.h>\n"
             "#include <" + m_projectName + "/AssemblyInfo.h>\n"
@@ -164,6 +175,7 @@ namespace NeoPM::Core::Commands {
         auto sourcePath = projectRoot / "AssemblyInfo.cpp";
 
         auto headerContent =
+            std::string(kGeneratedApacheLicense) +
             "#pragma once\n\n"
             "namespace " + m_projectName + " {\n"
             "    namespace AssemblyInfo {\n"
@@ -176,6 +188,7 @@ namespace NeoPM::Core::Commands {
             "}\n";
 
         auto sourceContent =
+            std::string(kGeneratedApacheLicense) +
             "#include <" + m_projectName + "/AssemblyInfo.h>\n\n"
             "namespace " + m_projectName + " {\n"
             "    namespace AssemblyInfo {\n"
@@ -349,6 +362,7 @@ namespace NeoPM::Core::Commands {
         auto sourcePath = projectRoot / "Generated" / "Resources.generated.cpp";
 
         auto headerContent =
+            std::string(kGeneratedApacheLicense) +
             "#pragma once\n\n"
             "#include <NeoWPF/NeoWPF.h>\n\n"
             "namespace " + m_projectName + "::Resources {\n"
@@ -359,6 +373,7 @@ namespace NeoPM::Core::Commands {
             "}\n";
 
         auto sourceContent =
+            std::string(kGeneratedApacheLicense) +
             "#include <" + m_projectName + "/Generated/Resources.generated.h>\n\n"
             "namespace " + m_projectName + "::Resources {\n"
             "    void RegisterAll() {\n"

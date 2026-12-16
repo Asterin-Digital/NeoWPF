@@ -838,7 +838,7 @@
 │               ├── TextBoxPanel.cpp
 │               └── ToggleSwitchPanel.cpp
 ├── scripts
-│   ├── AddLicenseHeaders.py
+│   ├── LicenseMarker.py
 │   ├── DirTree.py
 │   ├── EmbedFonts.py
 │   ├── ForceSyncRemote.py
