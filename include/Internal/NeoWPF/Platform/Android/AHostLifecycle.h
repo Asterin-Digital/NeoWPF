@@ -63,6 +63,26 @@ public:
     void EndCallback() noexcept;
     /*
         @summary
+        Tracks a surface lease until Java confirms its release.
+
+        @returns
+        True when the lease was added to the retirement count.
+
+        @internal
+    */
+    bool TrackSurfaceLease() noexcept;
+    /*
+        @summary
+        Records a process-level surface-release acknowledgement.
+
+        @returns
+        True when an outstanding surface lease was acknowledged.
+
+        @internal
+    */
+    bool AcknowledgeSurfaceLease() noexcept;
+    /*
+        @summary
         Waits for all admitted callbacks to finish.
 
         @internal
@@ -90,8 +110,8 @@ public:
         Closes host callback admission and starts retirement.
 
         @details
-        All surface-release acknowledgements must complete before this
-        transition.
+        Process-level surface-release acknowledgements remain accepted during
+        retirement.
 
         @internal
     */
@@ -112,7 +132,7 @@ public:
     void WaitForThreadFinished() noexcept;
     /*
         @summary
-        Waits for the application thread and callback leases to drain.
+        Waits for the application thread, callbacks, and surface leases to drain.
 
         @internal
     */
@@ -166,6 +186,7 @@ private:
     mutable std::mutex m_mutex;
     std::condition_variable m_changed;
     std::size_t m_inFlightCallbacks = 0;
+    std::size_t m_outstandingSurfaceLeases = 0;
     State m_state = State::Active;
     State m_stateBeforeDestroy = State::Active;
     bool m_applicationFinished = false;

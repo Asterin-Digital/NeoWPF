@@ -156,6 +156,32 @@ private:
     bool QueueEvent(PendingEvent event) noexcept;
     /*
         @summary
+        Queues host work while the startup lock is held.
+
+        @param event
+        Pending lifecycle or surface event.
+
+        @returns
+        True when the platform or pending queue accepted the event.
+
+        @internal
+    */
+    bool QueueEventLocked(PendingEvent event) noexcept;
+    /*
+        @summary
+        Queues surface retirement or its process-level release command.
+
+        @param surfaceLeaseId
+        Java surface lease identifier.
+
+        @returns
+        True when a release path was queued.
+
+        @internal
+    */
+    bool QueueSurfaceRetirementLocked(jlong surfaceLeaseId) noexcept;
+    /*
+        @summary
         Applies a pending event to the registered Android platform.
 
         @param event
@@ -186,6 +212,9 @@ private:
     bool m_javaReferencesReleased = false;
     std::mutex m_surfaceLeasesMutex;
     std::unordered_set<jlong> m_surfaceLeases;
+    std::unordered_set<jlong> m_surfaceAvailableLeases;
+    std::unordered_set<jlong> m_surfaceRetirementsQueued;
+    std::unordered_set<jlong> m_surfaceReleaseRequestsQueued;
 };
 
 jlong CreateAHost(

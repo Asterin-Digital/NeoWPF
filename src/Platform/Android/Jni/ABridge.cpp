@@ -201,11 +201,9 @@ jboolean NativeSurfaceDestroyed(
 jboolean NativeSurfaceLeaseReleased(
     JNIEnv*, jclass, jlong hostId, jlong surfaceLeaseId) noexcept
 {
-    HostCallback callback(hostId);
-    if (auto* const host = callback.Get()) {
-        return host->SurfaceLeaseReleased(surfaceLeaseId)
-            ? JNI_TRUE
-            : JNI_FALSE;
+    const auto host = FindAHost(hostId);
+    if (host && host->SurfaceLeaseReleased(surfaceLeaseId)) {
+        return JNI_TRUE;
     }
 
     NeoWPF::Diagnostics::LogWarn(

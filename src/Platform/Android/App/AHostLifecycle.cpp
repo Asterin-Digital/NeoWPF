@@ -1,5 +1,7 @@
 #include <NeoWPF/Platform/Android/AHostLifecycle.h>
 
+#include <limits>
+
 namespace NeoWPF::Platform::Android {
 
 bool AHostLifecycle::BeginPendingStart() noexcept
@@ -49,12 +51,39 @@ void AHostLifecycle::EndCallback() noexcept
 
     --m_inFlightCallbacks;
     if (m_inFlightCallbacks == 0) {
-        if (m_threadFinished && m_state != State::Active &&
+        if (m_threadFinished && m_outstandingSurfaceLeases == 0 &&
+            m_state != State::Active &&
             m_state != State::ApplicationCompleted) {
             m_state = State::Destroyed;
         }
         m_changed.notify_all();
     }
+}
+
+bool AHostLifecycle::TrackSurfaceLease() noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_outstandingSurfaceLeases ==
+        std::numeric_limits<std::size_t>::max()) {
+        return false;
+    }
+
+    ++m_outstandingSurfaceLeases;
+    return true;
+}
+
+bool AHostLifecycle::AcknowledgeSurfaceLease() noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (m_outstandingSurfaceLeases == 0) {
+        return false;
+    }
+
+    --m_outstandingSurfaceLeases;
+    if (m_outstandingSurfaceLeases == 0) {
+        m_changed.notify_all();
+    }
+    return true;
 }
 
 void AHostLifecycle::WaitForCallbackDrain() noexcept
@@ -86,6 +115,7 @@ void AHostLifecycle::MarkThreadFinished() noexcept
     std::lock_guard<std::mutex> lock(m_mutex);
     m_threadFinished = true;
     if (m_inFlightCallbacks == 0 &&
+        m_outstandingSurfaceLeases == 0 &&
         m_state == State::Destroying) {
         m_state = State::Destroyed;
     }
@@ -130,7 +160,8 @@ void AHostLifecycle::WaitForRetirement() noexcept
     m_changed.wait(lock, [this] {
         return m_retirementPumpRequested &&
             m_threadFinished &&
-            m_inFlightCallbacks == 0;
+            m_inFlightCallbacks == 0 &&
+            m_outstandingSurfaceLeases == 0;
     });
 }
 
@@ -144,7 +175,9 @@ void AHostLifecycle::MarkRetirementPumpRequested() noexcept
 void AHostLifecycle::MarkDestroyed() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_inFlightCallbacks == 0 && m_threadFinished) {
+    if (m_inFlightCallbacks == 0 &&
+        m_outstandingSurfaceLeases == 0 &&
+        m_threadFinished) {
         m_state = State::Destroyed;
         m_changed.notify_all();
     }

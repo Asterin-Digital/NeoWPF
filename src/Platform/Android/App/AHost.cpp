@@ -9,8 +9,8 @@
 
 #include <android/native_window_jni.h>
 
-#include <exception>
 #include <chrono>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -22,14 +22,6 @@ namespace {
 APlatform* CurrentAndroidPlatform() noexcept
 {
     return dynamic_cast<APlatform*>(NeoWPF::Platform::CurrentPlatform());
-}
-
-AWindowing* CurrentAndroidWindowing() noexcept
-{
-    auto* const platform = CurrentAndroidPlatform();
-    return platform
-        ? &static_cast<AWindowing&>(platform->Windowing())
-        : nullptr;
 }
 
 }
@@ -125,174 +117,6 @@ bool AHost::Start() noexcept
     return false;
 }
 
-bool AHost::SurfaceChanged(
-    JNIEnv* environment, jlong surfaceLeaseId, jobject surface,
-    int width, int height) noexcept
-{
-    if (!environment || !surface || surfaceLeaseId <= 0) {
-        return false;
-    }
-
-    ANativeWindow* const nativeWindow =
-        ANativeWindow_fromSurface(environment, surface);
-    if (!nativeWindow) {
-        AClearPendingException(environment, "ANativeWindow_fromSurface");
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android could not acquire the surface native window");
-        return false;
-    }
-
-    if (width <= 0) {
-        width = ANativeWindow_getWidth(nativeWindow);
-    }
-    if (height <= 0) {
-        height = ANativeWindow_getHeight(nativeWindow);
-    }
-
-    bool insertedLease = false;
-    try {
-        std::lock_guard<std::mutex> lock(m_surfaceLeasesMutex);
-        insertedLease =
-            m_surfaceLeases.insert(surfaceLeaseId).second;
-    } catch (const std::exception& exception) {
-        ANativeWindow_release(nativeWindow);
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android surface lease tracking failed: %s", exception.what());
-        return false;
-    } catch (...) {
-        ANativeWindow_release(nativeWindow);
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android surface lease tracking failed");
-        return false;
-    }
-
-    PendingEvent event;
-    event.surfaceLeaseId = surfaceLeaseId;
-    event.width = width > 0 ? static_cast<unsigned int>(width) : 0u;
-    event.height = height > 0 ? static_cast<unsigned int>(height) : 0u;
-    if (insertedLease) {
-        event.type = PendingEventType::SurfaceAvailable;
-        event.nativeWindow = nativeWindow;
-    } else {
-        ANativeWindow_release(nativeWindow);
-        event.type = PendingEventType::SurfaceResized;
-    }
-
-    const bool queued = QueueEvent(std::move(event));
-    if (!queued) {
-        if (insertedLease) {
-            std::lock_guard<std::mutex> lock(m_surfaceLeasesMutex);
-            m_surfaceLeases.erase(surfaceLeaseId);
-        }
-    }
-    return queued;
-}
-
-bool AHost::QueueEvent(PendingEvent event) noexcept
-{
-    std::lock_guard<std::mutex> lock(m_startMutex);
-    if (m_startFailed) {
-        if (event.type == PendingEventType::SurfaceAvailable &&
-            event.nativeWindow) {
-            ANativeWindow_release(event.nativeWindow);
-        }
-        return false;
-    }
-
-    if (m_started) {
-        return ApplyEvent(event);
-    }
-
-    ANativeWindow* const nativeWindow = event.nativeWindow;
-    const bool ownsNativeWindow =
-        event.type == PendingEventType::SurfaceAvailable && nativeWindow;
-    try {
-        m_pendingEvents.push_back(std::move(event));
-        return true;
-    } catch (const std::exception& exception) {
-        if (ownsNativeWindow) {
-            ANativeWindow_release(nativeWindow);
-        }
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android pending host event enqueue failed: %s", exception.what());
-    } catch (...) {
-        if (ownsNativeWindow) {
-            ANativeWindow_release(nativeWindow);
-        }
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android pending host event enqueue failed");
-    }
-    return false;
-}
-
-bool AHost::ApplyEvent(const PendingEvent& event) noexcept
-{
-    auto* const windowing = CurrentAndroidWindowing();
-    if (!windowing) {
-        if (event.type == PendingEventType::SurfaceAvailable &&
-            event.nativeWindow) {
-            ANativeWindow_release(event.nativeWindow);
-        }
-        return false;
-    }
-
-    switch (event.type) {
-    case PendingEventType::SurfaceAvailable:
-        return windowing->QueueSurfaceAvailable(
-            event.nativeWindow,
-            m_handle,
-            static_cast<std::uint64_t>(event.surfaceLeaseId),
-            event.width,
-            event.height);
-    case PendingEventType::SurfaceDestroyed:
-        return windowing->QueueSurfaceDestroyed(
-            static_cast<std::uint64_t>(event.surfaceLeaseId));
-    case PendingEventType::SurfaceResized:
-        return windowing->QueueSurfaceResized(
-            static_cast<std::uint64_t>(event.surfaceLeaseId),
-            event.width,
-            event.height);
-    case PendingEventType::DensityChanged:
-        return windowing->SetDensityDpi(event.densityDpi);
-    }
-    return false;
-}
-
-bool AHost::SurfaceDestroyed(jlong surfaceLeaseId) noexcept
-{
-    if (surfaceLeaseId <= 0) {
-        NeoWPF::Diagnostics::LogWarn(
-            "Rejected Android surface-destroy callback with invalid lease %lld",
-            static_cast<long long>(surfaceLeaseId));
-        return false;
-    }
-    PendingEvent event;
-    event.type = PendingEventType::SurfaceDestroyed;
-    event.surfaceLeaseId = surfaceLeaseId;
-    return QueueEvent(std::move(event));
-}
-
-bool AHost::SurfaceLeaseReleased(jlong surfaceLeaseId) noexcept
-{
-    if (surfaceLeaseId <= 0) {
-        return false;
-    }
-
-    std::lock_guard<std::mutex> lock(m_surfaceLeasesMutex);
-    return m_surfaceLeases.erase(surfaceLeaseId) != 0;
-}
-
-void AHost::DensityChanged(int densityDpi) noexcept
-{
-    PendingEvent event;
-    event.type = PendingEventType::DensityChanged;
-    event.densityDpi = densityDpi;
-    if (!QueueEvent(std::move(event))) {
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android reported an invalid display density");
-    }
-}
-
 bool AHost::Destroy(JNIEnv* environment) noexcept
 {
     if (!environment) {
@@ -308,6 +132,27 @@ bool AHost::Destroy(JNIEnv* environment) noexcept
 void AHost::ReapApplication() noexcept
 {
     m_lifecycle.WaitForCallbackDrain();
+
+    for (;;) {
+        jlong surfaceLeaseId = 0;
+        {
+            std::lock_guard<std::mutex> lock(m_surfaceLeasesMutex);
+            for (const jlong leaseId : m_surfaceLeases) {
+                if (!m_surfaceReleaseRequestsQueued.contains(leaseId)) {
+                    surfaceLeaseId = leaseId;
+                    break;
+                }
+            }
+        }
+        if (surfaceLeaseId == 0) {
+            break;
+        }
+        if (!SurfaceDestroyed(surfaceLeaseId)) {
+            NeoWPF::Diagnostics::Catastrophic(
+                "Android host retirement could not queue a surface lease release");
+            break;
+        }
+    }
 
     bool started = false;
     {

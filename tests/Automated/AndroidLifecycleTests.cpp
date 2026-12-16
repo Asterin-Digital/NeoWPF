@@ -170,6 +170,42 @@ TEST(AndroidHostLifecycleTests, RetirementWaitsForThreadAndCallbackDrain)
     EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroyed);
 }
 
+TEST(
+    AndroidHostLifecycleTests,
+    RetirementWaitsForOutstandingSurfaceLeaseAcknowledgements)
+{
+    AHostLifecycle lifecycle;
+    ASSERT_TRUE(lifecycle.TrackSurfaceLease());
+
+    std::promise<void> waitStarted;
+    std::promise<void> waitFinished;
+    auto waitStartedFuture = waitStarted.get_future();
+    auto waitFinishedFuture = waitFinished.get_future();
+    std::thread waitThread([&lifecycle, &waitStarted, &waitFinished] {
+        waitStarted.set_value();
+        lifecycle.WaitForRetirement();
+        waitFinished.set_value();
+    });
+
+    waitStartedFuture.wait();
+    lifecycle.BeginDestroy();
+    lifecycle.MarkThreadFinished();
+    lifecycle.MarkRetirementPumpRequested();
+    EXPECT_FALSE(lifecycle.BeginCallback());
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
+    EXPECT_EQ(
+        waitFinishedFuture.wait_for(std::chrono::milliseconds(1)),
+        std::future_status::timeout);
+
+    EXPECT_TRUE(lifecycle.AcknowledgeSurfaceLease());
+    EXPECT_FALSE(lifecycle.AcknowledgeSurfaceLease());
+    waitFinishedFuture.wait();
+    waitThread.join();
+
+    lifecycle.MarkDestroyed();
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroyed);
+}
+
 TEST(AndroidHostLifecycleTests, FailedRetirementRequestRestoresAdmission)
 {
     AHostLifecycle lifecycle;

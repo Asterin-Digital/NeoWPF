@@ -43,6 +43,10 @@ NeoWPF::Result<std::filesystem::path> Application::GetStorageDirectory(const std
         return NeoWPF::Fail<std::string>{"The platform returned an invalid application data directory."};
     }
 
+    /* @note
+    /  Asterin Digital here means "Under this folder, you find apps made with NeoWPF by Asterin Digital", our org. name.
+    /  It is not used as the developer's own company name, which is under AssemblyInfo.cpp generated via NeoPM codegen.
+    */
     const auto storageDirectory = baseDirectory / "Asterin Digital" / "Apps" / uuid;
     std::error_code error;
     std::filesystem::create_directories(storageDirectory, error);

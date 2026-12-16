@@ -398,12 +398,10 @@ bool AWindowing::QueueSurfaceDestroyed(std::uint64_t surfaceLeaseId) noexcept
     }
     try {
         std::lock_guard<std::mutex> lock(m_eventMutex);
-        if (m_stopped) {
-            return false;
-        }
-        if (!m_activityAlive.load(std::memory_order_acquire) ||
+        if (m_stopped ||
+            !m_activityAlive.load(std::memory_order_acquire) ||
             m_retirementFenceCaptured) {
-            // Window or host shutdown already owns retirement of accepted surfaces.
+            // Windowing shutdown owns retirement of accepted surfaces.
             return true;
         }
         if (m_lastAcceptedEventSequence ==

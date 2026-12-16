@@ -169,6 +169,7 @@ bool DestroyAHost(
                 ++pending;
             }
             if (pending == registry.pendingStarts.end() ||
+                (*pending)->Lifecycle().IsDestroying() ||
                 !(*pending)->Destroy(environment)) {
                 return false;
             }
@@ -179,7 +180,6 @@ bool DestroyAHost(
                 host->Lifecycle().CancelDestroy();
                 return false;
             }
-            registry.pendingStarts.erase(pending);
             return true;
         }
     }
@@ -208,16 +208,33 @@ void FinalizeAHost(jlong handle) noexcept
     std::shared_ptr<AHost> pendingHost;
     {
         std::lock_guard<std::mutex> lock(registry.mutex);
-        if (!registry.active || registry.active->Handle() != handle) {
-            return;
+        if (registry.active && registry.active->Handle() == handle) {
+            registry.active.reset();
+            registry.destroyInProgress = false;
+        } else {
+            auto retiring = registry.pendingStarts.begin();
+            while (retiring != registry.pendingStarts.end() &&
+                   (*retiring)->Handle() != handle) {
+                ++retiring;
+            }
+            if (retiring == registry.pendingStarts.end()) {
+                return;
+            }
+            registry.pendingStarts.erase(retiring);
         }
 
-        registry.active.reset();
-        registry.destroyInProgress = false;
-        if (!registry.poisoned && !registry.pendingStarts.empty()) {
-            pendingHost = std::move(registry.pendingStarts.front());
-            registry.pendingStarts.pop_front();
-            registry.active = pendingHost;
+        if (!registry.active && !registry.poisoned) {
+            auto nextPending = registry.pendingStarts.begin();
+            while (nextPending != registry.pendingStarts.end() &&
+                   (*nextPending)->Lifecycle().GetState() !=
+                       AHostLifecycle::State::PendingStart) {
+                ++nextPending;
+            }
+            if (nextPending != registry.pendingStarts.end()) {
+                pendingHost = std::move(*nextPending);
+                registry.pendingStarts.erase(nextPending);
+                registry.active = pendingHost;
+            }
         }
     }
 
