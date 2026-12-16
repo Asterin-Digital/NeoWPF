@@ -99,8 +99,6 @@ endif()
 
 set(NEOWPF_RENDERER_BACKEND "${NEOWPF_DEFAULT_RENDERER_BACKEND}" CACHE STRING
     "Renderer backend to compile (D3D11 or Vulkan)")
-set(NEOWPF_IGNORE_BAD_XAML OFF CACHE BOOL # turn this on when compiling new XAML types so the compiler will not stop builds due to stable build of pre-built NeoWPF library 
-    "Warn and omit generated outputs when XAML compilation fails")
 set_property(CACHE NEOWPF_RENDERER_BACKEND PROPERTY STRINGS D3D11 Vulkan)
 string(TOLOWER "${NEOWPF_RENDERER_BACKEND}" NEOWPF_RENDERER_BACKEND_LOWER)
 if(NOT NEOWPF_RENDERER_BACKEND_LOWER STREQUAL "d3d11" AND
@@ -418,8 +416,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# TODO: Remove deprecated internal XAML usage, it got replaced by C++ based themes making internal XAML usage obsolete now.
-
 # README: This can take a lot if it's a fresh build, preferably turn it off if you are frequently deleting cache; run it only when you are sure the binary is stable.
 option(NEOWPF_USE_NEOLINT
     "Run the NeoLint before compiling NeoWPF"
@@ -484,7 +480,6 @@ target_include_directories(NeoWPF.Foundation BEFORE PRIVATE
 target_include_directories(NeoWPF.Foundation
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${CMAKE_CURRENT_BINARY_DIR}/generated/xaml"
     PRIVATE
         "${NEOWPF_GENERATED_INCLUDE_DIR}"
 )
