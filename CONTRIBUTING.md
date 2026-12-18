@@ -6,7 +6,7 @@ Contributions are subject to the [Mozilla Public License 2.0](LICENSE). This not
 
 ## 1. Contribution process
 
-NeoWPF uses a suggestion contribution process. Before working on a new feature or making changes to existing functionality, get my approval.
+Get my approval before working on a new feature or making changes to existing functionality.
 
 1. Open a GitHub issue describing what you'd like to add or change.
 2. Wait for me to review it.
@@ -21,7 +21,7 @@ Small fixes, such as typos and documentation corrections, don't need approval be
 
 Explain what you want to add or change and why you think it would be useful. You don't need to provide an implementation.
 
-I'll review the suggestion and decide what I'll do with it.
+I'll review the suggestion and decide what to do with it.
 
 A suggestion can receive one of three decisions:
 
