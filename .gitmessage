@@ -23,3 +23,5 @@
 # If an LLM fully authored the commit, add this exact
 # marker as the final line of the description; otherwise, omit it:
 # AI Generated
+#
+# A LLM model should never commit for you, nor include a "Co-authored by" part in the commit footer; the commit must come from your own GitHub account.
