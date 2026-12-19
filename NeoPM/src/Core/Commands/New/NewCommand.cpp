@@ -102,15 +102,10 @@ namespace NeoPM::Core::Commands {
                 );
                 return 1;
             }
-
-            logger.Error(
-                "NewCommand",
-                "Project directory already exists; refusing to overwrite it: " + projectRoot.string()
-            );
-            return 1;
         }
 
-        if (!std::filesystem::create_directory(projectRoot, filesystemError)) {
+        if (!projectRootExists &&
+            !std::filesystem::create_directory(projectRoot, filesystemError)) {
             const auto reason = filesystemError
                 ? ": " + filesystemError.message()
                 : "; the destination already exists";
