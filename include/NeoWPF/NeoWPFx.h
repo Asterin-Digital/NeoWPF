@@ -11,8 +11,6 @@ Copyright (c) 2026 Asterin Digital
 /*
     Application-side extended umbrella for people who want to use shorter names.
     If you don't need shorter names include NeoWPF.h
-
-    Alsoo please don't rename this to something else, I want NeoWPFx.h because it's short, regardless if it technically violates ApiRules.md
 */
 
 #include <NeoWPF/NeoWPF.h>

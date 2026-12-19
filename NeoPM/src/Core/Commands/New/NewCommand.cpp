@@ -1,7 +1,6 @@
 #include <NeoPM/Core/Commands/NewCommand.h>
 #include <NeoPM/Core/Daemon/DaemonCommand.h>
 #include <NeoPM/Core/Daemon/ProjectRegistry.h>
-#include <NeoPM/Core/Daemon/StartupTaskInstaller.h>
 #include <NeoPM/Core/ProjectPathResolver.h>
 #include <NeoPM/Utils/FileSystem.h>
 #include <NeoPM/Utils/Logger.h>
@@ -9,6 +8,7 @@
 #include <iostream>
 #include <algorithm>
 #include <regex>
+#include <system_error>
 #include <vector>
 
 namespace NeoPM::Core::Commands {
@@ -51,26 +51,82 @@ namespace NeoPM::Core::Commands {
         }
 
         auto projectRoot = projectLocation.value() / m_projectName;
-
-        if (Utils::FileSystem::DirectoryExists(projectRoot)) {
-            logger.Warning(
+        std::error_code filesystemError;
+        const bool projectRootExists = std::filesystem::exists(projectRoot, filesystemError);
+        if (filesystemError) {
+            logger.Error(
                 "NewCommand",
-                "Project directory already exists; removing it before recreating: " + projectRoot.string()
+                "Failed to inspect project directory " + projectRoot.string() + ": " +
+                    filesystemError.message()
             );
+            return 1;
+        }
 
-            if (!Utils::FileSystem::DeleteDirectory(projectRoot, true)) {
+        if (projectRootExists) {
+            const bool isProjectDirectory =
+                std::filesystem::is_directory(projectRoot, filesystemError);
+            if (filesystemError) {
                 logger.Error(
                     "NewCommand",
-                    "Failed to remove existing project directory: " + projectRoot.string()
+                    "Failed to inspect project directory " + projectRoot.string() + ": " +
+                        filesystemError.message()
                 );
                 return 1;
             }
+            if (!isProjectDirectory) {
+                logger.Error(
+                    "NewCommand",
+                    "Project path already exists and is not a directory: " + projectRoot.string()
+                );
+                return 1;
+            }
+
+            // im not interested in digging deeper to see if its an actual working project so this is enough
+            const auto cmakeListsPath = projectRoot / "CMakeLists.txt";
+            const bool hasCMakeProject =
+                std::filesystem::is_regular_file(cmakeListsPath, filesystemError);
+            if (filesystemError) {
+                logger.Error(
+                    "NewCommand",
+                    "Failed to inspect " + cmakeListsPath.string() + ": " + filesystemError.message()
+                );
+                return 1;
+            }
+
+            // previous behavior was to delete the dir, but now we refuse.
+            if (hasCMakeProject) {
+                logger.Error(
+                    "NewCommand",
+                    "A CMake project already exists at " + projectRoot.string() +
+                        "; refusing to overwrite it"
+                );
+                return 1;
+            }
+
+            logger.Error(
+                "NewCommand",
+                "Project directory already exists; refusing to overwrite it: " + projectRoot.string()
+            );
+            return 1;
+        }
+
+        if (!std::filesystem::create_directory(projectRoot, filesystemError)) {
+            const auto reason = filesystemError
+                ? ": " + filesystemError.message()
+                : "; the destination already exists";
+            logger.Error(
+                "NewCommand",
+                "Failed to create project directory " + projectRoot.string() + reason
+            );
+            return 1;
         }
 
         if (!CreateProjectStructure(projectRoot)) {
-            logger.Error("NewCommand", "Failed to create project structure");
-
-            Utils::FileSystem::DeleteDirectory(projectRoot, true);
+            logger.Error(
+                "NewCommand",
+                "Failed to create project structure; preserving any files already written to " +
+                    projectRoot.string()
+            );
             return 1;
         }
 
@@ -87,10 +143,6 @@ namespace NeoPM::Core::Commands {
             projectRoot / "include" / m_projectName / "Generated" / "Resources.generated.h"
         })) {
             logger.Warning("NewCommand", "Project created, but its resources could not be registered with NeoPM");
-        }
-
-        if (!Daemon::StartupTaskInstaller::InstallUserStartupEntry()) {
-            logger.Warning("NewCommand", "Project created, but NeoPM could not be registered to start at user logon");
         }
 
         if (!Daemon::DaemonCommand::StartDetached()) {
@@ -207,7 +259,8 @@ namespace NeoPM::Core::Commands {
     ) {
         auto& logger = Utils::Logger::Instance();
 
-        if (!Utils::FileSystem::CreateDirectories(projectRoot)) {
+        if (!Utils::FileSystem::DirectoryExists(projectRoot) &&
+            !Utils::FileSystem::CreateDirectories(projectRoot)) {
             logger.Error(
                 "NewCommand",
                 "Failed to create project root directory"

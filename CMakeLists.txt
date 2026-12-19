@@ -196,6 +196,9 @@ if(NEOWPF_RENDERER_BACKEND_LOWER STREQUAL "vulkan")
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Freetype CONFIG REQUIRED
+        PATHS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg_installed/x64-linux/share/freetype"
+        NO_DEFAULT_PATH)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
     find_package(X11 REQUIRED)
@@ -587,7 +590,7 @@ elseif(MINGW)
     endforeach()
 endif()
 
-if(MSVC)
+if(WIN32)
     set(NEOWPF_RELEASE_EXTENSION "lib")
 else()
     set(NEOWPF_RELEASE_EXTENSION "a")
@@ -662,7 +665,9 @@ set_target_properties(NeoWPF PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${NEOWPF_RELEASE_DIRECTORY_MINSIZEREL}"
 )
 set(NEOWPF_RELEASE_SOURCE "$<TARGET_FILE:NeoWPF>")
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(WIN32)
+    set_target_properties(NeoWPF PROPERTIES PREFIX "" SUFFIX ".lib")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(NeoWPF PROPERTIES OUTPUT_NAME "NeoWPF")
 endif()
 

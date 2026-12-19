@@ -130,13 +130,23 @@ def selected_configs(args: argparse.Namespace) -> list[str]:
 
 def find_library(platform_key: str, config: str, version: str) -> Path | None:
     info = PLATFORMS[platform_key]
-    filename = info.get(
+    filenames = [info.get(
         "library_name",
         f"NeoWPF.{info['file_platform']}.{config}.{version}{info['extension']}",
-    )
+    )]
 
-    candidate = BUILD_ROOT / info["folder"] / config / filename
-    return candidate if candidate.is_file() else None
+    for filename in filenames:
+        candidate = BUILD_ROOT / info["folder"] / config / filename
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def remove_existing_package(package_path: Path) -> None:
+    try:
+        package_path.unlink()
+    except FileNotFoundError:
+        pass
 
 
 def find_entry_object(platform_key: str, configs: list[str]) -> Path | None:
@@ -199,6 +209,7 @@ def package_platform(
         f"NeoWPF-{version}-{info['architecture']}-{info['package_platform']}.zip"
     )
     package_path = PACKAGE_ROOT / package_name
+    remove_existing_package(package_path)
 
     with zipfile.ZipFile(
         package_path,
@@ -232,6 +243,7 @@ def package_combined(
 ) -> Path:
     PACKAGE_ROOT.mkdir(parents=True, exist_ok=True)
     package_path = PACKAGE_ROOT / f"NeoWPF-{version}-all-platforms.zip"
+    remove_existing_package(package_path)
 
     with zipfile.ZipFile(
         package_path,

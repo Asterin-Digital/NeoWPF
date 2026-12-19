@@ -1,8 +1,8 @@
 ﻿Scanning: /home/katsu/Projects/NeoWPF
 ------------------------------------------------------------
    Code Statistics:
-   Total lines (including whitespace): 230,872
-   Lines of code (excluding whitespace): 208,204
+   Total lines (including whitespace): 236,047
+   Lines of code (excluding whitespace): 212,269
 ------------------------------------------------------------
 
 /home/katsu/Projects/NeoWPF
@@ -12,17 +12,16 @@
 ├── .gitignore
 ├── .gitmessage
 ├── .neolint.json
-├── .vcpkg-backup-windows.txt
-├── AI-Usage.md
 ├── CMakeLists.txt
 ├── CMakePresets.json
+├── COMPILE.md
 ├── CONTRIBUTING.md
-├── Compile.md
 ├── LICENSE
 ├── NeoCM
 │   ├── .gitignore
 │   ├── CMakeLists.txt
 │   ├── CMakePresets.json
+│   ├── LICENSE
 │   ├── artifacts
 │   │   └── Raspy
 │   │       └── Main.xaml.g.naml
@@ -86,6 +85,7 @@
 │   ├── CMakeLists.txt
 │   ├── CMakePresets.json
 │   ├── Compile.md
+│   ├── LICENSE
 │   ├── NeoLintVersion.txt
 │   ├── README.md
 │   ├── include
@@ -341,6 +341,7 @@
 │   ├── StackPanelBenchmarks.cpp
 │   └── TextBlockBenchmarks.cpp
 ├── docs
+│   ├── AIPolicy.md
 │   ├── ApiRules.md
 │   ├── Architecture.md
 │   ├── CommentFormatting.md
@@ -838,7 +839,6 @@
 │               ├── TextBoxPanel.cpp
 │               └── ToggleSwitchPanel.cpp
 ├── scripts
-│   ├── LicenseMarker.py
 │   ├── DirTree.py
 │   ├── EmbedFonts.py
 │   ├── ForceSyncRemote.py
@@ -847,6 +847,7 @@
 │   ├── GitDirTree.py
 │   ├── IncludeMarker.py
 │   ├── InstallDroidApp.py
+│   ├── LicenseMarker.py
 │   ├── Logcat.py
 │   ├── PackNeoWPF.py
 │   ├── PullWslLib.py
@@ -919,6 +920,8 @@
 │   │   │   ├── App
 │   │   │   │   ├── AHost.cpp
 │   │   │   │   ├── AHostLifecycle.cpp
+│   │   │   │   ├── AHostRegistry.cpp
+│   │   │   │   ├── AHostSurface.cpp
 │   │   │   │   └── APlatform.cpp
 │   │   │   ├── Jni
 │   │   │   │   ├── ABridge.cpp
@@ -1265,6 +1268,8 @@
 │   │   ├── ButtonTests.cpp
 │   │   ├── CanvasTests.cpp
 │   │   ├── CapabilitiesTests.cpp
+│   │   ├── CheckEmbeddedVersion.cmake
+│   │   ├── CheckExtendedUmbrellaIncludes.cmake
 │   │   ├── CheckboxTests.cpp
 │   │   ├── ClippingTests.cpp
 │   │   ├── ComboBoxTests.cpp
@@ -1285,6 +1290,9 @@
 │   │   ├── EntryRunnerTests.cpp
 │   │   ├── EventTests.cpp
 │   │   ├── ExpectEntryLinkFailure.cmake
+│   │   ├── ExtendedUmbrellaAfterPlainTests.cpp
+│   │   ├── ExtendedUmbrellaBeforePlainTests.cpp
+│   │   ├── ExtendedUmbrellaTests.cpp
 │   │   ├── ExternalFileResourceProviderTests.cpp
 │   │   ├── FileDialogTests.cpp
 │   │   ├── GridTests.cpp

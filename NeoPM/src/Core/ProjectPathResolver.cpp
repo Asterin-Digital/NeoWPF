@@ -2,6 +2,8 @@
 #include <NeoPM/Utils/FileSystem.h>
 #include <NeoPM/Utils/Logger.h>
 
+#include <Winux/Winux.h>
+
 namespace NeoPM::Core {
     ProjectPathResolver::ProjectPathResolver() {
     }
@@ -44,16 +46,35 @@ namespace NeoPM::Core {
     }
 
     std::optional<std::filesystem::path> ProjectPathResolver::DiscoverOptimalPath() {
-        auto homeDir = Utils::FileSystem::GetUserHomePath();
-        if (!homeDir) {
+        auto& logger = Utils::Logger::Instance();
+        auto& fileSystem = Winux::Get<Winux::FileSystem>();
+        const auto home = fileSystem.Home();
+        if (home.Failed()) {
+            logger.Error("PathResolver", "Failed to resolve user home directory: " + home.Message());
             return std::nullopt;
         }
 
-        auto reposPath = homeDir.value() / "source" / "repos";
-        if (Utils::FileSystem::DirectoryExists(reposPath)) {
-            return reposPath;
+        const auto reposPath = home.Value() / "source" / "repos";
+        const auto created = fileSystem.CreateDirectories(reposPath);
+        if (created.Failed()) {
+            logger.Error(
+                "PathResolver",
+                "Failed to create default source repository path " + reposPath.string() +
+                    ": " + created.Message()
+            );
+            return std::nullopt;
         }
 
-        return homeDir;
+        const auto isDirectory = fileSystem.IsDirectory(reposPath);
+        if (isDirectory.Failed() || !isDirectory.Value()) {
+            logger.Error(
+                "PathResolver",
+                "Default source repository path is not a directory: " + reposPath.string() +
+                    (isDirectory.Failed() ? ": " + isDirectory.Message() : "")
+            );
+            return std::nullopt;
+        }
+
+        return reposPath;
     }
 }

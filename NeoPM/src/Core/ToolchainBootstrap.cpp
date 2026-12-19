@@ -126,13 +126,13 @@ namespace NeoPM::Core {
             "    \"${CMAKE_CURRENT_SOURCE_DIR}/*.xaml\"\n"
             "  )\n"
             "\n"
-            "  add_custom_target(${TARGET_NAME}_NeoWPFCodegen ALL\n"
+            "  add_custom_target(${TARGET_NAME}_NeoPMPreBuild\n"
             "    COMMAND \"${NEOPM_EXECUTABLE}\" sync-resources \"${_manifest}\" --output \"${CMAKE_CURRENT_SOURCE_DIR}/Generated\" --copy-to \"${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>\"\n"
             "    DEPENDS \"${_manifest}\" ${_xaml_sources}\n"
-            "    COMMENT \"Syncing NeoWPF resources for ${TARGET_NAME}\"\n"
+            "    COMMENT \"Running NeoPM resource sync before compiling ${TARGET_NAME}\"\n"
             "    VERBATIM\n"
             "  )\n"
-            "  add_dependencies(${TARGET_NAME} ${TARGET_NAME}_NeoWPFCodegen)\n"
+            "  add_dependencies(${TARGET_NAME} ${TARGET_NAME}_NeoPMPreBuild)\n"
             "endfunction()\n"
         };
     }
