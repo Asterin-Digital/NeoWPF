@@ -428,10 +428,10 @@ namespace NeoWPF::UI::Properties {
                               const std::any& newValue,
                               PropertyValueSource source);
 
-        std::size_t AddDependencyPropertyChangedHandler(const DependencyProperty& property,
-                                                        std::function<void(const std::any&, const std::any&)> handler);
-        void RemoveDependencyPropertyChangedHandler(const DependencyProperty& property,
-                                                    std::size_t handlerId);
+        std::size_t AddPropertyChangedHandler(const DependencyProperty& property,
+                                              std::function<void(const std::any&, const std::any&)> handler);
+        void RemovePropertyChangedHandler(const DependencyProperty& property,
+                                          std::size_t handlerId);
 
         bool m_isApplyingPropertyValue = false;
         bool m_isXamlComponentInitialized = false;

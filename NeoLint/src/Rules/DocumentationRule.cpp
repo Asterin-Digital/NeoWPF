@@ -1,5 +1,6 @@
 #include <NeoLint/Rules/DocumentationRule.h>
 
+#include <NeoLint/Core/ASTUtils.h>
 #include <NeoLint/Core/RuleContext.h>
 #include <NeoLint/Core/RuleRegistry.h>
 #include <NeoLint/Core/Suppression.h>
@@ -76,12 +77,7 @@ bool IsDocumentableMethod(const clang::CXXMethodDecl& method)
 {
     if (method.isImplicit() || llvm::isa<clang::CXXConstructorDecl>(method) ||
         llvm::isa<clang::CXXDestructorDecl>(method) ||
-        method.isOverloadedOperator()) return false;
-
-    const auto returnType = method.getReturnType().getNonReferenceType();
-    const auto* returnRecord = returnType->getAsCXXRecordDecl();
-    if (method.isStatic() && method.getName().ends_with("Property") && returnRecord &&
-        returnRecord->getName() == "DependencyProperty") return false;
+        method.isOverloadedOperator() || IsDependencyPropertyAccessor(method)) return false;
 
     const auto access = method.getAccess();
     return access == clang::AS_public ||

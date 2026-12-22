@@ -109,7 +109,13 @@ public:
     */
     void Apply(UIElement* element) const;
 
+    /*
+        @internal
+    */
     std::size_t AddChangedHandler(std::function<void()> handler);
+    /*
+        @internal
+    */
     void RemoveChangedHandler(std::size_t handlerId);
 
 protected:

@@ -30,9 +30,8 @@ bool FlushSucceeded(int result, int error) noexcept
     return result == 0 || (result < 0 && error == EAGAIN);
 }
 
-void HandleDataSourceTarget(void* data, wl_data_source*, const char*)
+void HandleDataSourceTarget(void*, wl_data_source*, const char*)
 {
-    static_cast<WlClipboard*>(data);
 }
 
 void HandleDataSourceSend(void* data, wl_data_source*, const char*, int fd)

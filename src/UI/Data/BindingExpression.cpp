@@ -245,7 +245,7 @@ void BindingExpression::Attach()
         NeoWPF::Diagnostics::Log(NeoWPF::Diagnostics::Category::Application, NeoWPF::Diagnostics::Level::Info, "[Binding] Subscribing to source property '%s' on %p", m_binding.GetPath().c_str(), m_source.get());
 
         if (m_binding.GetMode() == BindingMode::TwoWay) {
-            m_targetChangeHandlerId = m_target.AddDependencyPropertyChangedHandler(m_targetProperty,
+            m_targetChangeHandlerId = m_target.AddPropertyChangedHandler(m_targetProperty,
                 [this](const std::any&, const std::any& newValue) {
                     if (m_isApplyingTargetValue || m_isApplyingSourceValue ||
                         m_binding.GetMode() != BindingMode::TwoWay || !m_source || !m_sourceProperty) {
@@ -262,7 +262,7 @@ void BindingExpression::Attach()
                 });
         }
 
-        m_sourceChangeHandlerId = m_source->AddDependencyPropertyChangedHandler(*m_sourceProperty,
+        m_sourceChangeHandlerId = m_source->AddPropertyChangedHandler(*m_sourceProperty,
             [this](const std::any&, const std::any& newValue) {
                 if (!m_target.GetBindingExpression(m_targetProperty)) {
                     return;
@@ -291,7 +291,7 @@ void BindingExpression::Attach()
 
         if (m_binding.GetMode() == BindingMode::TwoWay) {
             if (m_targetChangeHandlerId == 0) {
-                m_targetChangeHandlerId = m_target.AddDependencyPropertyChangedHandler(m_targetProperty,
+                m_targetChangeHandlerId = m_target.AddPropertyChangedHandler(m_targetProperty,
                     [this](const std::any&, const std::any& newValue) {
                         if (m_isApplyingTargetValue || m_binding.GetMode() != BindingMode::TwoWay || !m_sourcePoco) {
                             return;
@@ -307,7 +307,7 @@ void BindingExpression::Attach()
                     });
             }
         } else if (m_targetChangeHandlerId != 0) {
-            m_target.RemoveDependencyPropertyChangedHandler(m_targetProperty, m_targetChangeHandlerId);
+            m_target.RemovePropertyChangedHandler(m_targetProperty, m_targetChangeHandlerId);
             m_targetChangeHandlerId = 0;
         }
 
@@ -337,11 +337,11 @@ void BindingExpression::Detach()
     m_isDetaching = true;
 
     if (m_source && m_sourceProperty && m_sourceChangeHandlerId != 0) {
-        m_source->RemoveDependencyPropertyChangedHandler(*m_sourceProperty, m_sourceChangeHandlerId);
+        m_source->RemovePropertyChangedHandler(*m_sourceProperty, m_sourceChangeHandlerId);
         m_sourceChangeHandlerId = 0;
     }
     if (m_targetChangeHandlerId != 0) {
-        m_target.RemoveDependencyPropertyChangedHandler(m_targetProperty, m_targetChangeHandlerId);
+        m_target.RemovePropertyChangedHandler(m_targetProperty, m_targetChangeHandlerId);
         m_targetChangeHandlerId = 0;
     }
     UnsubscribePocoHandlers();

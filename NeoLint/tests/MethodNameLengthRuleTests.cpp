@@ -3,7 +3,7 @@
 #include <NeoLint/Rules/MethodNameLengthRule.h>
 
 #include <clang/AST/ASTConsumer.h>
-#include <clang/AST/ASTMatchers/ASTMatchFinder.h>
+#include <clang/ASTMatchers/ASTMatchFinder.h>
 #include <clang/Frontend/CompilerInstance.h>
 #include <clang/Frontend/FrontendActions.h>
 #include <clang/Tooling/Tooling.h>
@@ -80,26 +80,26 @@ neolint::DiagnosticList Analyze(std::string_view code)
 }
 }
 
-TEST(MethodNameLengthRuleTests, Allows29CharMethodName)
+TEST(MethodNameLengthRuleTests, Allows34CharMethodName)
 {
     const auto diagnostics = Analyze(R"(
 struct Sample
 {
-    void abcdefghijklmnopqrstuvwxyzabc();
+    void abcdefghijklmnopqrstuvwxyzabcdefgh();
 };
 )");
 
     EXPECT_TRUE(diagnostics.empty());
 }
 
-TEST(MethodNameLengthRuleTests, Reports30CharMethodNameAsError)
+TEST(MethodNameLengthRuleTests, Reports35CharMethodNameAsError)
 {
     const auto diagnostics = Analyze(R"(
 struct Sample
 {
-    void abcdefghijklmnopqrstuvwxyzabcd();
+    void abcdefghijklmnopqrstuvwxyzabcdefghi();
 };
-void Sample::abcdefghijklmnopqrstuvwxyzabcd() {}
+void Sample::abcdefghijklmnopqrstuvwxyzabcdefghi() {}
 )");
 
     ASSERT_EQ(diagnostics.size(), 1u);
@@ -111,7 +111,20 @@ void Sample::abcdefghijklmnopqrstuvwxyzabcd() {}
 TEST(MethodNameLengthRuleTests, IgnoresLongFreeFunctionNames)
 {
     const auto diagnostics = Analyze(R"(
-void abcdefghijklmnopqrstuvwxyzabcd();
+void abcdefghijklmnopqrstuvwxyzabcdefghi();
+)");
+
+    EXPECT_TRUE(diagnostics.empty());
+}
+
+TEST(MethodNameLengthRuleTests, IgnoresDependencyPropertyAccessors)
+{
+    const auto diagnostics = Analyze(R"(
+struct DependencyProperty {};
+struct Sample
+{
+    static const DependencyProperty& ExtraordinarilyLongDependencyPropertyProperty();
+};
 )");
 
     EXPECT_TRUE(diagnostics.empty());

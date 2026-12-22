@@ -110,6 +110,11 @@ target_include_directories(NeoLint SYSTEM PRIVATE
   ${CLANG_INCLUDE_DIRS}
 )
 target_compile_definitions(NeoLint PRIVATE ${LLVM_DEFINITIONS})
+if(UNIX)
+  target_compile_definitions(NeoLint PRIVATE
+    NEOLINT_CLANG_RESOURCE_DIR="${LLVM_TOOLS_BINARY_DIR}/lib/clang/${LLVM_VERSION_MAJOR}"
+  )
+endif()
 target_compile_features(NeoLint PRIVATE cxx_std_20)
 if(NEOLINT_RTTI_COMPILE_OPTION)
   target_compile_options(NeoLint PRIVATE ${NEOLINT_RTTI_COMPILE_OPTION})
@@ -138,6 +143,11 @@ if(BUILD_TESTING)
     NEOLINT_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     NEOLINT_TEST_CLANG_TOOL="${NEOLINT_TEST_CLANG_TOOL}"
   )
+  if(UNIX)
+    target_compile_definitions(NeoLint.Tests PRIVATE
+      NEOLINT_CLANG_RESOURCE_DIR="${LLVM_TOOLS_BINARY_DIR}/lib/clang/${LLVM_VERSION_MAJOR}"
+    )
+  endif()
   target_compile_features(NeoLint.Tests PRIVATE cxx_std_20)
   if(NEOLINT_RTTI_COMPILE_OPTION)
     target_compile_options(NeoLint.Tests PRIVATE ${NEOLINT_RTTI_COMPILE_OPTION})

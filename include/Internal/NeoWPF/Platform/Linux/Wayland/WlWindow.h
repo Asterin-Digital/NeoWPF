@@ -35,19 +35,58 @@ public:
     WlWindow(const WlWindow&) = delete;
     WlWindow& operator=(const WlWindow&) = delete;
 
+    /*
+        @internal
+    */
     bool IsValid() const noexcept;
+    /*
+        @internal
+    */
     void Close() noexcept;
 
+    /*
+        @internal
+    */
     wl_surface* Surface() const noexcept;
+    /*
+        @internal
+    */
     wl_display* Display() const noexcept;
+    /*
+        @internal
+    */
     const std::wstring& Title() const noexcept;
+    /*
+        @internal
+    */
     int Width() const noexcept;
+    /*
+        @internal
+    */
     int Height() const noexcept;
+    /*
+        @internal
+    */
     bool IsTransparent() const noexcept;
+    /*
+        @internal
+    */
     void SetSize(int width, int height) noexcept;
+    /*
+        @internal
+    */
     bool IsConfigured() const noexcept;
+    /*
+        @internal
+    */
     bool IsClosed() const noexcept;
+    /*
+        @internal
+    */
     bool IsMaximized() const noexcept;
+    /*
+        @internal
+    */
     double ScaleFactor() const noexcept;
     /*
         @summary
@@ -80,15 +119,39 @@ public:
         @internal
     */
     void RemoveOutput(wl_output* output) noexcept;
+    /*
+        @internal
+    */
     void Minimize() noexcept;
+    /*
+        @internal
+    */
     void Maximize(bool maximize) noexcept;
+    /*
+        @internal
+    */
     void AcknowledgeConfigure() noexcept;
+    /*
+        @internal
+    */
     void AttachInputDevices();
+    /*
+        @internal
+    */
     void ProcessKeyRepeat();
 
+    /*
+        @internal
+    */
     static void HandleSurfaceConfigure(void* data, xdg_surface* surface, std::uint32_t serial);
+    /*
+        @internal
+    */
     static void HandleToplevelConfigure(void* data, xdg_toplevel* toplevel, int32_t width,
                                         int32_t height, wl_array* states);
+    /*
+        @internal
+    */
     static void HandleToplevelClose(void* data, xdg_toplevel* toplevel);
     /*
         @summary
@@ -105,25 +168,55 @@ public:
     */
     static void HandleSurfaceLeave(void* data, wl_surface* surface, wl_output* output);
 
+    /*
+        @internal
+    */
     static void HandlePointerEnter(void* data, wl_pointer* pointer, std::uint32_t serial,
                                    wl_surface* surface, wl_fixed_t sx, wl_fixed_t sy);
+    /*
+        @internal
+    */
     static void HandlePointerLeave(void* data, wl_pointer* pointer, std::uint32_t serial,
                                    wl_surface* surface);
+    /*
+        @internal
+    */
     static void HandlePointerMotion(void* data, wl_pointer* pointer, std::uint32_t time,
                                    wl_fixed_t sx, wl_fixed_t sy);
+    /*
+        @internal
+    */
     static void HandlePointerButton(void* data, wl_pointer* pointer, std::uint32_t serial,
                                    std::uint32_t time, std::uint32_t button, std::uint32_t state);
+    /*
+        @internal
+    */
     static void HandlePointerAxis(void* data, wl_pointer* pointer, std::uint32_t time,
                                  std::uint32_t axis, wl_fixed_t value);
 
+    /*
+        @internal
+    */
     static void HandleKeyboardKeymap(void* data, wl_keyboard* keyboard, std::uint32_t format,
                                      int fd, std::uint32_t size);
+    /*
+        @internal
+    */
     static void HandleKeyboardEnter(void* data, wl_keyboard* keyboard, std::uint32_t serial,
                                    wl_surface* surface, wl_array* keys);
+    /*
+        @internal
+    */
     static void HandleKeyboardLeave(void* data, wl_keyboard* keyboard, std::uint32_t serial,
                                    wl_surface* surface);
+    /*
+        @internal
+    */
     static void HandleKeyboardKey(void* data, wl_keyboard* keyboard, std::uint32_t serial,
                                  std::uint32_t time, std::uint32_t key, std::uint32_t state);
+    /*
+        @internal
+    */
     static void HandleKeyboardModifiers(void* data, wl_keyboard* keyboard, std::uint32_t serial,
                                        std::uint32_t mods_depressed, std::uint32_t mods_latched,
                                        std::uint32_t mods_locked, std::uint32_t group);

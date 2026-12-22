@@ -28,6 +28,10 @@
       "enabled": true,
       "severity": "error"
     },
+    "neowpf-method-name-length": {
+      "enabled": true,
+      "severity": "error"
+    },
     "neowpf-forbidden-namespace": {
       "enabled": true,
       "severity": "error"

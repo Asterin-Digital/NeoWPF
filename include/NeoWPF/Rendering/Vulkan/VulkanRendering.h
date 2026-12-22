@@ -29,22 +29,61 @@ namespace NeoWPF::Rendering::Vulkan {
 
 class VulkanRendering final : public NeoWPF::Contracts::IRendering {
 public:
+    /*
+        @internal
+    */
     bool InitializeDevice(const NeoWPF::Rendering::RenderSurface& surface) override;
+    /*
+        @internal
+    */
     bool CreateSurface(const NeoWPF::Rendering::RenderSurface& surface) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<void> DestroySurface(
         const NeoWPF::Rendering::RenderSurface& surface) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<void> ShutdownDevice() override;
+    /*
+        @internal
+    */
     bool IsInitialized() const noexcept override;
+    /*
+        @internal
+    */
     void Resize(const NeoWPF::Rendering::RenderSurface& surface,
                 unsigned int width, unsigned int height) noexcept override;
+    /*
+        @internal
+    */
     void BeginFrame(const NeoWPF::Rendering::RenderSurface& surface) override;
+    /*
+        @internal
+    */
     void Execute(const NeoWPF::Rendering::RenderSurface& surface,
                  const NeoWPF::Rendering::CommandList& commands,
                  double scaleFactor) override;
+    /*
+        @internal
+    */
     void Present(const NeoWPF::Rendering::RenderSurface& surface) override;
+    /*
+        @internal
+    */
     void PrepareGradientAtlas(const NeoWPF::Rendering::CommandList& commands) override;
+    /*
+        @internal
+    */
     std::uint32_t CreateTexture(unsigned int width, unsigned int height, const void* rgbaData) override;
+    /*
+        @internal
+    */
     void DestroyTexture(std::uint32_t id) noexcept override;
+    /*
+        @internal
+    */
     void ClearTextures() noexcept override;
 
 private:

@@ -1,17 +1,11 @@
-﻿Scanning: /home/katsu/Projects/NeoWPF
-------------------------------------------------------------
-   Code Statistics:
-   Total lines (including whitespace): 236,047
-   Lines of code (excluding whitespace): 212,269
-------------------------------------------------------------
-
-/home/katsu/Projects/NeoWPF
+﻿NeoWPF
 ├── .git_hooks
 │   ├── commit-msg
 │   └── pre-commit
 ├── .gitignore
 ├── .gitmessage
 ├── .neolint.json
+├── .vcpkg-backup-windows.txt
 ├── CMakeLists.txt
 ├── CMakePresets.json
 ├── COMPILE.md
@@ -91,6 +85,7 @@
 │   ├── include
 │   │   └── NeoLint
 │   │       ├── Core
+│   │       │   ├── ASTUtils.h
 │   │       │   ├── DiagnosticsSink.h
 │   │       │   ├── IRule.h
 │   │       │   ├── ITreeRule.h
@@ -114,6 +109,7 @@
 │   │           ├── DPRegistrationLocationRule.h
 │   │           ├── DocumentationRule.h
 │   │           ├── ForbiddenNamespaceRule.h
+│   │           ├── MethodNameLengthRule.h
 │   │           ├── PlatformCodeLocationRule.h
 │   │           ├── PlatformDependencyIsolationRule.h
 │   │           ├── PlatformUtilityDuplicateRule.h
@@ -141,6 +137,7 @@
 │   │       ├── DPRegistrationLocationRule.cpp
 │   │       ├── DocumentationRule.cpp
 │   │       ├── ForbiddenNamespaceRule.cpp
+│   │       ├── MethodNameLengthRule.cpp
 │   │       ├── PlatformCodeLocationRule.cpp
 │   │       ├── PlatformDependencyIsolationRule.cpp
 │   │       ├── PlatformUtilityDuplicateRule.cpp
@@ -151,6 +148,7 @@
 │   │   ├── CoreTests.cpp
 │   │   ├── DocumentationRuleTests.cpp
 │   │   ├── ForbiddenNamespaceRuleTests.cpp
+│   │   ├── MethodNameLengthRuleTests.cpp
 │   │   ├── PlatformCodeLocationRuleTests.cpp
 │   │   ├── PlatformDependencyIsolationRuleTests.cpp
 │   │   ├── PlatformUtilityDuplicateRuleTests.cpp
@@ -187,132 +185,13 @@
 │   │           └── violates_wrapper.cpp
 │   └── vcpkg.json
 ├── NeoPM
-│   ├── .gitignore
-│   ├── .vcpkg-backup-windows.txt
-│   ├── Build.md
 │   ├── CMakeLists.txt
 │   ├── CMakePresets.json
-│   ├── LICENSE
 │   ├── include
 │   │   └── NeoPM
-│   │       ├── Contracts
-│   │       │   └── IProjectType.h
-│   │       ├── Core
-│   │       │   ├── CommandParser.h
-│   │       │   ├── Commands
-│   │       │   │   ├── NewCommand.h
-│   │       │   │   ├── RefreshSdkCommand.h
-│   │       │   │   ├── RepairCommand.h
-│   │       │   │   └── SyncResourcesCommand.h
-│   │       │   ├── Daemon
-│   │       │   │   ├── DaemonCommand.h
-│   │       │   │   ├── ProjectRegistry.h
-│   │       │   │   └── StartupTaskInstaller.h
-│   │       │   ├── ICommand.h
-│   │       │   ├── Project
-│   │       │   │   └── CMakeListsBuilder.h
-│   │       │   ├── ProjectPathResolver.h
-│   │       │   └── ToolchainBootstrap.h
-│   │       ├── Resources
-│   │       │   ├── ResourceCodegen.h
-│   │       │   ├── ResourceEntry.h
-│   │       │   ├── ResourceManifest.h
-│   │       │   ├── ResourceValidator.h
-│   │       │   └── XamlCodegen.h
-│   │       ├── Sdk
-│   │       │   ├── SdkArchiveInstaller.h
-│   │       │   ├── SdkLocator.h
-│   │       │   ├── SdkManager.h
-│   │       │   ├── SdkManifest.h
-│   │       │   └── SdkVersionManager.h
-│   │       ├── Services
-│   │       │   └── ProjectService.h
-│   │       ├── UI
-│   │       │   ├── Application.h
-│   │       │   ├── Components
-│   │       │   │   ├── Dialog.h
-│   │       │   │   ├── MakeButton.h
-│   │       │   │   └── Theme.h
-│   │       │   ├── Navigation
-│   │       │   │   └── Navigation.h
-│   │       │   ├── Project
-│   │       │   │   └── ProjectDialog.h
-│   │       │   └── Resources
-│   │       │       └── Font.h
-│   │       └── Utils
-│   │           ├── Archive.h
-│   │           ├── FileSystem.h
-│   │           ├── Guid.h
-│   │           ├── Http.h
-│   │           ├── Logger.h
-│   │           ├── NamedMutex.h
-│   │           ├── Process.h
-│   │           ├── Startup.h
-│   │           ├── TextEncoding.h
-│   │           └── User.h
 │   ├── src
-│   │   ├── Core
-│   │   │   ├── CommandParser.cpp
-│   │   │   ├── Commands
-│   │   │   │   ├── New
-│   │   │   │   │   ├── NewCommand.Generators.cpp
-│   │   │   │   │   └── NewCommand.cpp
-│   │   │   │   ├── RefreshSdkCommand.cpp
-│   │   │   │   ├── RepairCommand.cpp
-│   │   │   │   └── SyncResourcesCommand.cpp
-│   │   │   ├── Daemon
-│   │   │   │   ├── DaemonCommand.cpp
-│   │   │   │   ├── ProjectRegistry.cpp
-│   │   │   │   └── StartupTaskInstaller.cpp
-│   │   │   ├── Project
-│   │   │   │   └── CMakeListsBuilder.cpp
-│   │   │   ├── ProjectPathResolver.cpp
-│   │   │   └── ToolchainBootstrap.cpp
-│   │   ├── Main.cpp
-│   │   ├── Resources
-│   │   │   ├── ResourceCodegen.cpp
-│   │   │   ├── ResourceManifest.cpp
-│   │   │   ├── ResourceValidator.cpp
-│   │   │   └── XamlCodegen.cpp
-│   │   ├── Sdk
-│   │   │   ├── SdkArchiveInstaller.cpp
-│   │   │   ├── SdkLocator.cpp
-│   │   │   ├── SdkManager.cpp
-│   │   │   ├── SdkManifest.cpp
-│   │   │   └── SdkVersionManager.cpp
-│   │   ├── Services
-│   │   │   └── ProjectService.cpp
-│   │   ├── UI
-│   │   │   ├── Application.cpp
-│   │   │   ├── Components
-│   │   │   │   ├── Dialog.cpp
-│   │   │   │   ├── MakeButton.cpp
-│   │   │   │   └── Theme.cpp
-│   │   │   ├── Navigation
-│   │   │   │   └── Navigation.cpp
-│   │   │   ├── Project
-│   │   │   │   └── ProjectDialog.cpp
-│   │   │   └── Resources
-│   │   │       └── Font.cpp
-│   │   └── Utils
-│   │       ├── Archive.cpp
-│   │       ├── FileSystem.cpp
-│   │       ├── Guid.cpp
-│   │       ├── Http.cpp
-│   │       ├── Logger.cpp
-│   │       ├── NamedMutex.cpp
-│   │       ├── Process.cpp
-│   │       ├── Startup.cpp
-│   │       ├── TextEncoding.cpp
-│   │       └── User.cpp
-│   ├── tests
-│   │   ├── Automated
-│   │   │   ├── GuidTests.cpp
-│   │   │   └── SdkManifestTests.cpp
-│   │   ├── ProjectTypeTests.cpp
-│   │   ├── SdkLocatorTests.cpp
-│   │   └── XamlCodegenTests.cpp
-│   └── vcpkg.json
+│   │   └── main.cpp
+│   └── tests
 ├── NeoWPF.code-workspace
 ├── NeoWPFVersion.txt
 ├── README.md
@@ -841,6 +720,7 @@
 ├── scripts
 │   ├── DirTree.py
 │   ├── EmbedFonts.py
+│   ├── FindMissingMarkers.py
 │   ├── ForceSyncRemote.py
 │   ├── GenerateDocIndex.py
 │   ├── Git.py
@@ -1194,7 +1074,8 @@
 │       │   │   └── TextAlignment.cpp
 │       │   ├── Responsive
 │       │   │   ├── ResponsiveRule.cpp
-│       │   │   └── ResponsiveRuleConverters.cpp
+│       │   │   ├── ResponsiveRuleConverters.cpp
+│       │   │   └── ResponsiveRuleProperties.cpp
 │       │   └── UniformGrid
 │       │       ├── UniformGrid.cpp
 │       │       └── UniformGridProperties.cpp

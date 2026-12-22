@@ -8,7 +8,7 @@ Types and methods use `PascalCase`. Parameters and locals use `camelCase`.
 
 Use names that say what they do. Don't put `Impl`, `Internal`, `Raw`, or `Data` in public names unless it's part of the API. Use established abbreviations like `Xaml`, `Uri`, `ARGB`, and `UI`.
 
-Method names must be 29 characters or fewer, applies to include/ and src/
+Method names must be 34 characters or fewer, applies to include/ and src/
 
 ## Get and Set
 

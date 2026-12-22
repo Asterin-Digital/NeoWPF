@@ -62,8 +62,17 @@ public:
         @internal
     */
     bool IsConnected() const noexcept;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IWindowing& Windowing() noexcept;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IClipboard& Clipboard() noexcept;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IWindowChrome* Chrome() noexcept;
 
 private:

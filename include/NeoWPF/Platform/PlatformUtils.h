@@ -14,6 +14,14 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 
 #pragma once
 
+#ifndef NEOWPF_SLOW_ENV
+#if defined(__linux__)
+#define NEOWPF_SLOW_ENV 4
+#else
+#define NEOWPF_SLOW_ENV 2
+#endif
+#endif
+
 #include <NeoWPF/Feedback/Result.h>
 
 #include <cstdint>

@@ -33,9 +33,21 @@ public:
     LPlatform();
     ~LPlatform() override;
 
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IClipboard& Clipboard() noexcept override;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IWindowing& Windowing() noexcept override;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IRendering& Rendering() noexcept override;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::IWindowChrome* Chrome() noexcept override;
     /*
         @summary
@@ -44,8 +56,17 @@ public:
         @internal
     */
     NeoWPF::Platform::Capabilities::PlatformId GetPlatformId() const noexcept override;
+    /*
+        @internal
+    */
     NeoWPF::Core::DeviceCategory GetDeviceCategory() const noexcept override;
+    /*
+        @internal
+    */
     int RunApplication(std::chrono::seconds startupTimeout) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<std::vector<std::uint8_t>> LoadResourceData(const std::wstring& resourcePath) override;
     /*
         @summary
@@ -64,30 +85,69 @@ public:
         @internal
     */
     NeoWPF::Result<std::filesystem::path> GetAppDataDirectory() const override;
+    /*
+        @internal
+    */
     NeoWPF::Result<std::vector<std::uint8_t>> FetchHttpResource(const std::wstring& url) override;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::FileDialogResult ShowOpenFileDialog(
         const std::wstring& title,
         const std::wstring& initialDirectory,
         const std::vector<NeoWPF::Contracts::FileDialogFilter>& filters,
         bool allowMultiSelect = false) override;
+    /*
+        @internal
+    */
     NeoWPF::Contracts::FileDialogResult ShowSaveFileDialog(
         const std::wstring& title,
         const std::wstring& initialDirectory,
         const std::wstring& defaultFileName,
         const std::vector<NeoWPF::Contracts::FileDialogFilter>& filters) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<NeoWPF::Contracts::DecodedImage> DecodeImageFromMemory(
         const std::vector<std::uint8_t>& data, int decodeWidth, int decodeHeight) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<NeoWPF::Contracts::DecodedImage> DecodeImageFile(
         const std::wstring& filePath, int decodeWidth, int decodeHeight) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<void> RegisterFontFile(const std::wstring& filePath) override;
+    /*
+        @internal
+    */
     NeoWPF::Result<void> RegisterFontMemory(
         const unsigned char* data, std::size_t size, const std::wstring& familyName) override;
+    /*
+        @internal
+    */
     std::wstring ResolveFontFamily(const std::wstring& requestedFontFamily) override;
+    /*
+        @internal
+    */
     int CaptureCallStack(NeoWPF::Diagnostics::CallStackEntry* entries,
                          int maxEntries, int skipFrames) noexcept override;
+    /*
+        @internal
+    */
     void InstallCrashHandler() noexcept override;
+    /*
+        @internal
+    */
     void UninstallCrashHandler() noexcept override;
+    /*
+        @internal
+    */
     std::wstring CurrentModulePath() const override;
+    /*
+        @internal
+    */
     std::uint32_t CurrentThreadId() const noexcept override;
 
 private:

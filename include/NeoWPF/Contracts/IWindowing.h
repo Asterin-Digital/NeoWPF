@@ -80,6 +80,9 @@ class IWindowing {
 public:
     virtual ~IWindowing() = default;
 
+    /*
+        @internal
+    */
     virtual void* CreateWindow(
         const wchar_t* title,
         int width,
@@ -106,7 +109,13 @@ public:
     virtual bool GetNativeWindowInfo(void* nativeWindowHandle,
                                      std::uint64_t generationId,
                                      NativeWindowInfo& outInfo) const noexcept = 0;
+    /*
+        @internal
+    */
     virtual bool IsWindowAlive(void* nativeWindowHandle) const noexcept = 0;
+    /*
+        @internal
+    */
     virtual void GetWindowSize(void* nativeWindowHandle, unsigned int& outWidth, unsigned int& outHeight) const noexcept = 0;
     /*
         @summary
@@ -138,16 +147,49 @@ public:
     */
     virtual bool GetInputProfile(void* nativeWindowHandle,
                                  InputProfile& outProfile) const noexcept = 0;
+    /*
+        @internal
+    */
     virtual void ResizeWindow(void* nativeWindowHandle, int width, int height) noexcept = 0;
+    /*
+        @internal
+    */
     virtual void ShowWindow(void* nativeWindowHandle) noexcept = 0;
+    /*
+        @internal
+    */
     virtual void HideWindow(void* nativeWindowHandle) noexcept = 0;
+    /*
+        @internal
+    */
     virtual void CloseWindow(void* nativeWindowHandle) noexcept = 0;
+    /*
+        @internal
+    */
     virtual void InvalidateWindow(void* nativeWindowHandle) noexcept = 0;
+    /*
+        @internal
+    */
     virtual bool PumpMessages(std::chrono::milliseconds timeout) = 0;
+    /*
+        @internal
+    */
     virtual int ExitCode() const noexcept = 0;
+    /*
+        @internal
+    */
     virtual void RequestQuit(int exitCode) noexcept = 0;
+    /*
+        @internal
+    */
     virtual void ShowFatalError(const std::wstring& title, const std::wstring& message) noexcept = 0;
+    /*
+        @internal
+    */
     virtual void SetConsoleVisible(bool visible) noexcept = 0;
+    /*
+        @internal
+    */
     virtual bool IsConsoleVisible() const noexcept = 0;
 };
 

@@ -7,6 +7,7 @@
 
 #include <clang/Tooling/JSONCompilationDatabase.h>
 #include <clang/Tooling/CompilationDatabase.h>
+#include <clang/Tooling/ArgumentsAdjusters.h>
 #include <clang/Tooling/Tooling.h>
 #include <llvm/Support/VirtualFileSystem.h>
 
@@ -286,6 +287,12 @@ int Analyzer::Run(const AnalysisOptions& options, DiagnosticsSink& diagnostics) 
                 driver::DependencyPaths dependencies;
                 SingleCommandDatabase singleDatabase(job.command);
                 clang::tooling::ClangTool tool(singleDatabase, {job.file});
+#if defined(NEOLINT_CLANG_RESOURCE_DIR)
+                tool.appendArgumentsAdjuster(
+                    clang::tooling::getInsertArgumentAdjuster(
+                        "-resource-dir=" NEOLINT_CLANG_RESOURCE_DIR,
+                        clang::tooling::ArgumentInsertPosition::END));
+#endif
                 driver::ActionFactory factory(config, analyzedFile, options.strict,
                                               sourceRoots, dependencies);
                 fileResult.status = tool.run(&factory);

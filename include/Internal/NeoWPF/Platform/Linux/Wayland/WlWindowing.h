@@ -38,15 +38,27 @@ public:
     WlWindowing(const WlWindowing&) = delete;
     WlWindowing& operator=(const WlWindowing&) = delete;
 
+    /*
+        @internal
+    */
     void* CreateWindow(
         const wchar_t* title,
         int width,
         int height,
         std::shared_ptr<NeoWPF::UI::Window> windowHost = nullptr) override;
+    /*
+        @internal
+    */
     bool GetNativeWindowInfo(void* nativeWindowHandle,
                              std::uint64_t generationId,
                              NeoWPF::Contracts::NativeWindowInfo& outInfo) const noexcept override;
+    /*
+        @internal
+    */
     bool IsWindowAlive(void* nativeWindowHandle) const noexcept override;
+    /*
+        @internal
+    */
     void GetWindowSize(void* nativeWindowHandle, unsigned int& outWidth, unsigned int& outHeight) const noexcept override;
     /*
         @summary
@@ -65,31 +77,94 @@ public:
     */
     bool GetWindowScaleFactor(void* nativeWindowHandle,
                               double& outScaleFactor) const noexcept override;
+    /*
+        @internal
+    */
     bool GetWindowInsets(void* nativeWindowHandle,
                          NeoWPF::Contracts::WindowInsets& outSafeArea,
                          NeoWPF::Contracts::WindowInsets& outKeyboard) const noexcept override;
+    /*
+        @internal
+    */
     bool GetInputProfile(void* nativeWindowHandle,
                          NeoWPF::Contracts::InputProfile& outProfile) const noexcept override;
+    /*
+        @internal
+    */
     void ResizeWindow(void* nativeWindowHandle, int width, int height) noexcept override;
+    /*
+        @internal
+    */
     void ShowWindow(void* nativeWindowHandle) noexcept override;
+    /*
+        @internal
+    */
     void HideWindow(void* nativeWindowHandle) noexcept override;
+    /*
+        @internal
+    */
     void CloseWindow(void* nativeWindowHandle) noexcept override;
+    /*
+        @internal
+    */
     void InvalidateWindow(void* nativeWindowHandle) noexcept override;
+    /*
+        @internal
+    */
     bool PumpMessages(std::chrono::milliseconds timeout) override;
+    /*
+        @internal
+    */
     int ExitCode() const noexcept override;
+    /*
+        @internal
+    */
     void RequestQuit(int exitCode) noexcept override;
+    /*
+        @internal
+    */
     void ShowFatalError(const std::wstring& title, const std::wstring& message) noexcept override;
+    /*
+        @internal
+    */
     void SetConsoleVisible(bool visible) noexcept override;
+    /*
+        @internal
+    */
     bool IsConsoleVisible() const noexcept override;
 
+    /*
+        @internal
+    */
     bool Connect();
+    /*
+        @internal
+    */
     void Disconnect() noexcept;
+    /*
+        @internal
+    */
     bool IsConnected() const noexcept;
 
+    /*
+        @internal
+    */
     wl_display* Display() const noexcept;
+    /*
+        @internal
+    */
     wl_compositor* Compositor() const noexcept;
+    /*
+        @internal
+    */
     wl_shm* Shm() const noexcept;
+    /*
+        @internal
+    */
     wl_seat* Seat() const noexcept;
+    /*
+        @internal
+    */
     wl_data_device_manager* DataDeviceManager() const noexcept;
     /*
         @summary
@@ -104,16 +179,43 @@ public:
         @internal
     */
     int GetOutputScale(wl_output* output) const noexcept;
+    /*
+        @internal
+    */
     void AttachClipboard(WlClipboard* clipboard) noexcept;
+    /*
+        @internal
+    */
     void DetachClipboard(WlClipboard* clipboard) noexcept;
+    /*
+        @internal
+    */
     void RegisterInputSerial(std::uint32_t serial) noexcept;
+    /*
+        @internal
+    */
     std::uint32_t LastInputSerial() const noexcept;
+    /*
+        @internal
+    */
     xdg_wm_base* XdgWmBase() const noexcept;
+    /*
+        @internal
+    */
     bool HasXdgShell() const noexcept;
+    /*
+        @internal
+    */
     wp_fractional_scale_manager_v1* FractionalScaleManager() const noexcept;
 
+    /*
+        @internal
+    */
     static void HandleGlobal(void* data, wl_registry* registry, std::uint32_t name,
                              const char* interface, std::uint32_t version);
+    /*
+        @internal
+    */
     static void HandleGlobalRemove(void* data, wl_registry* registry, std::uint32_t name);
     /*
         @summary

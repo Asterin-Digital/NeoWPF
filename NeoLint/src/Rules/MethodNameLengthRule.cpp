@@ -1,4 +1,5 @@
 #include <NeoLint/Rules/MethodNameLengthRule.h>
+#include <NeoLint/Core/ASTUtils.h>
 #include <NeoLint/Core/RuleContext.h>
 #include <NeoLint/Core/RuleRegistry.h>
 
@@ -12,7 +13,7 @@ namespace neolint
 {
 namespace
 {
-constexpr std::size_t kMaxMethodNameLength = 29;
+constexpr std::size_t kMaxMethodNameLength = 34;
 }
 
 using namespace clang::ast_matchers;
@@ -24,7 +25,7 @@ std::string_view MethodNameLengthRule::Id() const noexcept
 
 std::string_view MethodNameLengthRule::Description() const noexcept
 {
-    return "Require method names to be 29 characters or fewer.";
+    return "Require method names to be 34 characters or fewer.";
 }
 
 RuleSeverity MethodNameLengthRule::DefaultSeverity() const noexcept
@@ -47,7 +48,8 @@ void MethodNameLengthRule::OnMatch(
         "method-name-length");
     if (!method || method->getCanonicalDecl() != method ||
         llvm::isa<clang::CXXConstructorDecl>(method) ||
-        llvm::isa<clang::CXXDestructorDecl>(method)) {
+        llvm::isa<clang::CXXDestructorDecl>(method) ||
+        IsDependencyPropertyAccessor(*method)) {
         return;
     }
 

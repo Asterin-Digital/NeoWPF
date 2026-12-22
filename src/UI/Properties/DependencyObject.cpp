@@ -240,8 +240,8 @@ void DependencyObject::RefreshBindingExpressions()
     }
 }
 
-std::size_t DependencyObject::AddDependencyPropertyChangedHandler(const DependencyProperty& property,
-                                                                std::function<void(const std::any&, const std::any&)> handler)
+std::size_t DependencyObject::AddPropertyChangedHandler(const DependencyProperty& property,
+                                                        std::function<void(const std::any&, const std::any&)> handler)
 {
     NEOWPF_ASSERT_APPLICATION_THREAD();
     const auto handlerId = m_nextDependencyPropertyChangedHandlerId++;
@@ -249,8 +249,8 @@ std::size_t DependencyObject::AddDependencyPropertyChangedHandler(const Dependen
     return handlerId;
 }
 
-void DependencyObject::RemoveDependencyPropertyChangedHandler(const DependencyProperty& property,
-                                                            std::size_t handlerId)
+void DependencyObject::RemovePropertyChangedHandler(const DependencyProperty& property,
+                                                    std::size_t handlerId)
 {
     NEOWPF_ASSERT_APPLICATION_THREAD();
     if (auto it = m_dependencyPropertyChangedHandlers.find(&property); it != m_dependencyPropertyChangedHandlers.end()) {

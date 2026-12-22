@@ -14,14 +14,6 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 
 #pragma once
 
-#ifndef NEOWPF_SLOW_ENV
-#if defined(__linux__) // WSL, not general Linux but we do not have an #if for WSL so we use this
-#define NEOWPF_SLOW_ENV 4
-#else
-#define NEOWPF_SLOW_ENV 2
-#endif
-#endif
-
 #include <chrono>
 #include <cstddef>
 #include <filesystem>
@@ -36,6 +28,7 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 #include <NeoWPF/Diagnostics/VisualTreeDumper.h>
 #include <NeoWPF/Diagnostics/TextDumper.h>
 #include <NeoWPF/Platform/NativeWindow.h>
+#include <NeoWPF/Platform/PlatformUtils.h>
 #include <NeoWPF/UI/Properties/DependencyObject.h>
 #include <NeoWPF/UI/Localization/LocaleTable.h>
 #include <NeoWPF/UI/Markup/Xaml/Runtime/IXamlResourceHost.h>
