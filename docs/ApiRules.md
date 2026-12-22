@@ -1,33 +1,25 @@
 # NeoWPF API Rules
 
-These are the naming and API rules used across NeoWPF.
+These rules cover public headers in `include/NeoWPF` and APIs used by apps, custom controls, XAML, and extensions.
 
-They apply to public headers under `include/NeoWPF` and APIs used by applications, custom controls, XAML, and extensions.
+## Names
 
-The filename is intentionally `ApiRules.md`.
+Types and methods use `PascalCase`. Parameters and locals use `camelCase`.
 
-## Core Rules
+Use names that say what they do. Don't put `Impl`, `Internal`, `Raw`, or `Data` in public names unless it's part of the API. Use established abbreviations like `Xaml`, `Uri`, `ARGB`, and `UI`.
 
-### 1. Names should describe what they do
+Method names must be 29 characters or fewer, applies to include/ and src/
 
-Types use `PascalCase`.
+## Get and Set
 
-Methods use `PascalCase`.
-
-Parameters and locals use `camelCase`.
-
-Use normal, descriptive names. Don't put implementation details like `Impl`, `Internal`, `Raw`, or `Data` into public names unless they're actually part of the API.
-
-Don't abbreviate names unless they're established terms like `Xaml`, `Uri`, `ARGB`, or `UI`.
-
-### 2. Use `Get` and `Set` for properties
+Use `Get` and `Set` for properties:
 
 ```cpp
 Color GetBackgroundColor() const noexcept;
 void SetBackgroundColor(Color color) noexcept;
 ```
 
-Boolean properties use predicates:
+Use predicates for booleans:
 
 ```cpp
 bool IsEnabled() const noexcept;
@@ -35,7 +27,7 @@ bool CanFocus() const noexcept;
 bool HasItems() const noexcept;
 ```
 
-Actions use the action itself:
+Name actions after what they do:
 
 ```cpp
 void ClearItems();
@@ -43,75 +35,48 @@ void AddItem(std::shared_ptr<FrameworkElement> item);
 bool Focus() noexcept;
 ```
 
-Don't create multiple accessors for the same property.
+Don't add multiple accessor pairs for the same property. `GetValue()` is for reading through a property descriptor, not a replacement for normal property names.
 
-`GetValue()` is fine when accessing a value through a property descriptor. It shouldn't replace normal property names.
+## Return Types
 
-### 3. Return types should make ownership clear
+Return cheap values by value. Use `const&` when the referenced object has a stable lifetime, and `std::optional` or nullable pointers when a value can be absent.
 
-Use values for cheap value types.
+Use `std::shared_ptr` for shared ownership, `std::unique_ptr` for exclusive ownership, and raw pointers for non-owning links.
 
-Use `const&` when the referenced object has a stable lifetime.
+`const` methods shouldn't change state a caller can see. Use `[[nodiscard]]` when ignoring the result is usually a bug. Use `noexcept` only when the operation can't throw.
 
-Use `std::optional` or nullable pointers when something can be absent.
+## Dependency Properties
 
-Use `std::shared_ptr` only for shared ownership. Use `std::unique_ptr` for exclusive ownership and raw pointers for non-owning links.
+Keep a property's value in its dependency property. `GetText()` and `SetText()` must stay in sync with `TextProperty()`. Don't keep a second copy.
 
-`const` methods shouldn't change observable state.
+Binding, localization, animation, and styles should use the dependency-property system. Convenience APIs can forward to the main API, but should behave the same.
 
-Use `[[nodiscard]]` when ignoring the result is usually a bug.
+## Framework Methods
 
-Only use `noexcept` when the operation actually guarantees it.
-
-### 4. Keep one source of truth
-
-A dependency property is the source of truth for a dependency-property-backed property.
-
-For example, `SetText()` and `GetText()` must stay in sync with `TextProperty()`.
-
-Don't keep duplicate state for the same thing.
-
-Binding, localization, animation, and styles should use the dependency-property system instead of creating parallel state.
-
-Convenience APIs can forward to the canonical API, but shouldn't have different behavior.
-
-### 5. Keep framework boundaries consistent
-
-Follow the established:
+Keep this inheritance structure:
 
 `Visual -> UIElement -> FrameworkElement`
 
-inheritance structure.
+`On...` methods are framework hooks, not app methods. `Measure`, `Arrange`, and `BuildRenderCommands` are framework pipeline operations. Keep framework-only methods protected or internal where possible.
 
-`On...` methods are framework hooks, not normal application methods.
+Don't make a control depend on a deeper control just for convenience. Use composition when that fits the existing pattern.
 
-`Measure`, `Arrange`, and `BuildRenderCommands` are framework pipeline operations.
+## Examples of API Names
 
-Framework-only methods should stay protected/internal where possible.
+- Read/write a property: `GetName()` / `SetName(value)`
+- Boolean property: `IsName()`, `HasName()`, or `CanName()`
+- Add/remove: `AddItem()` / `RemoveItem()`
+- Remove all: `ClearItems()`
+- Lookup: `FindName()` / `TryGetName()`
+- Register: `RegisterName()`
+- Event subscription: `AddNameHandler()` / `RemoveNameHandler()`
+- Lifecycle hook: `OnName()`
+- Conversion: `Convert...()` / `TryConvert...()`
+- Builder configuration: `WithName(value)`
+- Property handle: `NameProperty()`
+- Attached property: `GetName(target)`, `SetName(target, value)`, `NameProperty()`
 
-Don't make a control depend on a deeper control layer just because it's convenient. Use composition when that's the established pattern.
-
-## Naming Patterns
-
-| Concept               | Use                                                           |
-| --------------------- | ------------------------------------------------------------- |
-| Read property         | `GetName()`                                                   |
-| Write property        | `SetName(value)`                                              |
-| Boolean               | `IsName()`, `HasName()`, `CanName()`                          |
-| Add/remove            | `AddItem()`, `RemoveItem()`                                   |
-| Remove all            | `ClearItems()`                                                |
-| Lookup                | `FindName()`, `TryGetName()`                                  |
-| Registration          | `RegisterName()`                                              |
-| Event subscription    | `AddNameHandler()`, `RemoveNameHandler()`                     |
-| Lifecycle hook        | `OnName()`                                                    |
-| Conversion            | `Convert...()`, `TryConvert...()`                             |
-| Builder configuration | `WithName(value)`                                             |
-| Property handle       | `NameProperty()`                                              |
-| Attached property     | `GetName(target)`, `SetName(target, value)`, `NameProperty()` |
-
-`Try...` means failure is expected and non-exceptional.
-
-`With...` is for builders/configuration. Don't use it for mutating a live control.
+Use `Try...` when failure is an expected result. Use `With...` to configure a builder, not to change a live control.
 
 ## Properties
 
@@ -122,19 +87,11 @@ A normal public property should have:
 3. XAML metadata/conversion
 4. Change notification and any required invalidation
 
-Keep the same property name across all of these.
+Use the same name for all parts. Use `RegisterAttached` only when a property is meant to be set on another target type. Keep defaults, converters, callbacks, and property handles consistent.
 
-Use `RegisterAttached` only for properties that are intentionally set on another target type.
-
-Keep defaults, converters, callbacks, and property handles consistent.
-
-Use `double` for logical layout geometry. Use integers for things like indices, counts, spans, and other discrete values.
-
-Don't add `Get...Value()` just to expose backing storage.
+Use `double` for logical layout geometry and integers for indices, counts, spans, and other discrete values. Don't add `Get...Value()` just to expose backing storage.
 
 ## Events and Commands
-
-Events, commands, and property notifications are different things.
 
 Events report something that happened:
 
@@ -151,19 +108,13 @@ CanExecute
 Execute
 ```
 
-Property notifications report changed state.
+Property notifications report changed state. Make every event subscription removable. Don't use the address of a temporary or copied function object as the handle; use a subscription token or connection when needed.
 
-Every event subscription needs a reliable way to remove it. Don't rely on addresses of temporary or copied function objects.
-
-Use a subscription token/connection when needed.
-
-`Raise...` is framework-owned. Don't expose public raisers unless applications are supposed to raise the event themselves.
+Keep `Raise...` methods framework-owned. Don't expose a public raiser unless app code is meant to raise the event.
 
 ## Collections
 
-Collection APIs should work naturally with C++.
-
-Use:
+Use the usual C++ collection names:
 
 ```cpp
 size()
@@ -173,47 +124,23 @@ Remove()
 Clear()
 ```
 
-when exposing a standard-like collection.
+Don't expose both `size()` and `GetCount()` without a reason. `SetItems()` replaces the collection, and `AddItem()` adds one item.
 
-Don't expose both `size()` and `GetCount()` without a real reason.
-
-`SetItems()` replaces the whole collection. `AddItem()` adds one item. Keep those behaviors separate.
-
-Use `std::span`, iterators, or another range type for non-owning bulk input when appropriate.
-
-If `GetItems()` exists, it should be clear whether it returns source items, generated containers, or a snapshot.
-
-Don't expose mutable internal storage through misleading accessors.
+Use `std::span`, iterators, or another range for bulk input that doesn't transfer ownership. Make it clear whether `GetItems()` returns source items, generated containers, or a snapshot. Don't expose mutable internal storage through misleading accessors.
 
 ## Overloads and Defaults
 
-Overload when the overloads are still the same operation.
+Add overloads only when they're still the same operation. Don't add one just to take a pointer instead of a reference, or a different string type. Prefer strongly typed APIs over `std::any` or variadic APIs.
 
-Don't create overloads just because pointer/reference or string types are slightly different.
+Choose safe defaults. Don't use `0`, `nullptr`, or an empty string as a hidden mode switch. Use names like `TryGet...` or `GetOrCreate...` when a lookup can fail.
 
-Prefer strongly typed APIs over `std::any` or variadic APIs.
+## Who Uses Each API
 
-Defaults should represent the normal, safe behavior.
+Decide who a public declaration is for:
 
-Don't use `0`, `nullptr`, or an empty string as a hidden mode switch.
+- **Application API:** stable and meant for app code.
+- **Extension API:** for custom controls and framework extensions.
+- **Framework API:** used by the framework and its subclasses.
+- **Implementation API:** not part of the public contract.
 
-If a lookup can fail, make that clear with something like `TryGet...` or `GetOrCreate...`.
-
-## API Visibility
-
-Think of every public declaration as one of these:
-
-**Application API**
-Stable and intended for normal app code.
-
-**Extension API**
-Intended for custom controls and framework extensions.
-
-**Framework API**
-Used internally by the framework and framework subclasses.
-
-**Implementation API**
-Not part of the public contract.
-
-Don't expose implementation APIs just because generated XAML or registration code needs them. Make a small extension boundary instead.
-
+Don't expose implementation APIs just because generated XAML or registration code needs them. Add a small extension API for that code instead.
