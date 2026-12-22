@@ -6,13 +6,13 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 Copyright (c) 2026 Asterin Digital
 */
 
-#pragma once
-
 /*
 Do not include this in your project!
 This is a NeoWPF internal header file.
 Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 */
+
+#pragma once
 
 #include <cstdint>
 #include <unordered_map>

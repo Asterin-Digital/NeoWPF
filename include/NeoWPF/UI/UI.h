@@ -12,6 +12,8 @@ This is a NeoWPF internal header file.
 Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 */
 
+#pragma once
+
 /*
  * Notes:
  * Keep src implementations out of this file.
@@ -19,8 +21,6 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
  * Do not use this header file in internal code, doing so will make compile time explode
  * when this header file changes, tyy!! :3
  */
-
-#pragma once
 
 // Markup
 #include <NeoWPF/UI/Markup/Builder/Builder.h>
