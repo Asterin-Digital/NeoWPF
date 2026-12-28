@@ -123,7 +123,7 @@ if(BUILD_TESTING AND NOT ANDROID)
     )
 
     include(GoogleTest)
-    gtest_discover_tests(NeoWPF.AutomatedTests)
+    gtest_discover_tests(NeoWPF.AutomatedTests DISCOVERY_TIMEOUT 30)
 
     add_test(
         NAME NeoWPF.ExtendedUmbrella.HeaderHygiene
