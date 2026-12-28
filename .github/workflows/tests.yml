@@ -108,6 +108,9 @@ jobs:
   linux-debug:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    concurrency:
+      group: linux-vcpkg-${{ github.ref }}
+      cancel-in-progress: false
     env:
       VCPKG_DISABLE_METRICS: 1
       SCCACHE_GHA_ENABLED: "true"

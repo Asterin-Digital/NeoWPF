@@ -720,9 +720,6 @@ TEST(TriggerConcurrencyTests, ConcurrentTriggerEvaluation)
 
 TEST(TriggerConcurrencyTests, ConcurrentSetterApplication)
 {
-    UIElement element;
-    element.SetValue(IntTriggerProperty(), 0);
-
     std::vector<std::shared_ptr<Trigger>> triggers;
     for (int i = 0; i < 50; ++i) {
         auto trigger = std::make_shared<Trigger>(
@@ -735,13 +732,22 @@ TEST(TriggerConcurrencyTests, ConcurrentSetterApplication)
 
     std::atomic<int> errorCount{0};
     std::vector<std::thread> threads;
+    std::vector<std::unique_ptr<UIElement>> elements;
+    elements.reserve(4);
+    std::vector<int> finalValues(4);
+    (void)IntTriggerProperty();
+    for (int t = 0; t < 4; ++t) {
+        auto element = std::make_unique<UIElement>();
+        elements.push_back(std::move(element));
+    }
 
     for (int t = 0; t < 4; ++t) {
-        threads.emplace_back([&triggers, &element, &errorCount]() {
+        threads.emplace_back([&triggers, &elements, &errorCount, &finalValues, t]() {
             try {
                 for (const auto& trigger : triggers) {
-                    trigger->Apply(&element);
+                    trigger->Apply(elements[t].get());
                 }
+                finalValues[t] = elements[t]->GetValue<int>(IntTriggerProperty());
             } catch (...) {
                 ++errorCount;
             }
@@ -753,9 +759,9 @@ TEST(TriggerConcurrencyTests, ConcurrentSetterApplication)
     }
 
     EXPECT_EQ(errorCount, 0) << "Concurrent Setter application should not throw";
-    const int finalValue = element.GetValue<int>(IntTriggerProperty());
-    EXPECT_GE(finalValue, 0);
-    EXPECT_LE(finalValue, 490);
+    for (const int finalValue : finalValues) {
+        EXPECT_EQ(finalValue, 490);
+    }
 }
 
 TEST(TriggerConcurrencyTests, ConcurrentTriggerCollectionOperations)

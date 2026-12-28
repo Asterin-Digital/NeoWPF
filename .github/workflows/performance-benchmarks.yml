@@ -12,6 +12,9 @@ jobs:
   linux-release:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    concurrency:
+      group: linux-vcpkg-${{ github.ref }}
+      cancel-in-progress: false
     env:
       VCPKG_DISABLE_METRICS: 1
 
@@ -63,18 +66,16 @@ jobs:
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
 
       - name: Install vcpkg dependencies
-        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
         run: |
           "$RUNNER_TEMP/vcpkg/vcpkg" install \
             --x-manifest-root "$GITHUB_WORKSPACE" \
+            --x-install-root "$GITHUB_WORKSPACE/vcpkg_installed" \
             --triplet x64-linux
 
       - name: Build performance benchmarks
         run: |
           cmake -S . -B build/performance-benchmarks \
             -G "Ninja Multi-Config" \
-            -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/vcpkg/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=x64-linux \
             -DNEOWPF_RENDERER_BACKEND=Vulkan \
             -DNEOWPF_BUILD_BENCHMARKS=ON \
             -DNEOWPF_USE_NEOLINT=OFF
