@@ -3,7 +3,7 @@
 #if defined(_MSC_VER)
 #define NEOWPF_VERSION_KEEP __declspec(selectany)
 #elif defined(__has_attribute)
-#if __has_attribute(retain)
+#if __has_attribute(retain) && !defined(_WIN32)
 #define NEOWPF_VERSION_KEEP __attribute__((used, retain, visibility("default")))
 #else
 #define NEOWPF_VERSION_KEEP __attribute__((used, visibility("default")))
