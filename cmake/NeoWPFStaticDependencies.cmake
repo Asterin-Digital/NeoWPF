@@ -3,7 +3,16 @@
 
 if(NEOWPF_STATIC_DEPENDENCIES)
     if(MSVC)
-        find_program(NEOWPF_LIB_TOOL NAMES lib.exe lib)
+    # GitHub test runner does not match the layout I have
+        if(CMAKE_AR AND EXISTS "${CMAKE_AR}")
+            set(NEOWPF_LIB_TOOL "${CMAKE_AR}")
+        else()
+            get_filename_component(NEOWPF_MSVC_COMPILER_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+            find_program(NEOWPF_LIB_TOOL
+                NAMES lib.exe lib
+                HINTS "${NEOWPF_MSVC_COMPILER_DIR}"
+            )
+        endif()
         if(NOT NEOWPF_LIB_TOOL)
             message(FATAL_ERROR "Could not find Microsoft lib.exe for static archive merging.")
         endif()
