@@ -53,7 +53,13 @@ jobs:
 
       - name: Set up vcpkg toolchain
         run: |
-          git clone --depth 1 https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          baseline="$(jq -r '."builtin-baseline"' vcpkg.json)"
+          git clone --depth 1 --branch 2026.10.16 https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          checkout="$(git -C "$RUNNER_TEMP/vcpkg" rev-parse HEAD)"
+          if [ "$checkout" != "$baseline" ]; then
+            echo "vcpkg checkout $checkout does not match manifest baseline $baseline" >&2
+            exit 1
+          fi
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
 
       - name: Install vcpkg dependencies
