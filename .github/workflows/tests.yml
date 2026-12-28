@@ -18,21 +18,29 @@ jobs:
     timeout-minutes: 120
     env:
       VCPKG_DISABLE_METRICS: 1
+      SCCACHE_GHA_ENABLED: "true"
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache vcpkg packages
+      - name: Set up compiler cache
+        uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Restore vcpkg dependency cache
         uses: actions/cache@v4
+        id: vcpkg-cache
         with:
           path: vcpkg_installed
           key: windows-vcpkg-x64-windows-static-md-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            windows-vcpkg-x64-windows-static-md-
 
       - name: Set up vcpkg
         shell: pwsh
         run: |
           git clone --depth 1 https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
           & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:RUNNER_TEMP\vcpkg"
 
       - name: Install or restore vcpkg dependencies
         shell: pwsh
@@ -42,15 +50,20 @@ jobs:
             --x-install-root "$env:GITHUB_WORKSPACE\vcpkg_installed" `
             --triplet x64-windows-static-md
 
+      - name: Save vcpkg dependency cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: vcpkg_installed
+          key: windows-vcpkg-x64-windows-static-md-${{ hashFiles('vcpkg.json') }}
+
       - name: Configure Windows Debug
         shell: pwsh
         run: |
           cmake -S . -B build/windows `
             -G "Visual Studio 18 2026" `
             -A x64 `
-            -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP\vcpkg\scripts\buildsystems\vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md `
-            -DVCPKG_INSTALLED_DIR="$env:GITHUB_WORKSPACE\vcpkg_installed" `
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
             -DNEOWPF_RENDERER_BACKEND=D3D11 `
             -DNEOWPF_USE_NEOLINT=OFF `
             -DBUILD_TESTING=ON
@@ -59,16 +72,30 @@ jobs:
         run: cmake --build build/windows --config Debug --parallel 2
 
       - name: Run Windows Debug tests
-        run: ctest --test-dir build/windows -C Debug --output-on-failure --parallel 2
+        run: ctest --test-dir build/windows -C Debug --output-on-failure --output-log "${{ github.workspace }}/build/windows/ctest-output.log" --parallel 2
+
+      - name: Upload Windows test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-debug-test-logs
+          path: |
+            build/windows/ctest-output.log
+            build/windows/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
 
   linux-debug:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       VCPKG_DISABLE_METRICS: 1
+      SCCACHE_GHA_ENABLED: "true"
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up compiler cache
+        uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Install Linux build dependencies
         run: |
@@ -96,11 +123,14 @@ jobs:
             wayland-protocols \
             zlib1g-dev
 
-      - name: Cache vcpkg packages
+      - name: Restore vcpkg dependency cache
         uses: actions/cache@v4
+        id: vcpkg-cache
         with:
           path: vcpkg_installed
           key: ubuntu-24.04-vcpkg-x64-linux-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            ubuntu-24.04-vcpkg-x64-linux-
 
       - name: Set up vcpkg
         run: |
@@ -114,13 +144,18 @@ jobs:
             --x-install-root "$GITHUB_WORKSPACE/vcpkg_installed" \
             --triplet x64-linux
 
+      - name: Save vcpkg dependency cache
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: vcpkg_installed
+          key: ubuntu-24.04-vcpkg-x64-linux-${{ hashFiles('vcpkg.json') }}
+
       - name: Configure Linux Debug
         run: |
           cmake -S . -B build/linux \
             -G "Ninja Multi-Config" \
-            -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/vcpkg/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=x64-linux \
-            -DVCPKG_INSTALLED_DIR="$GITHUB_WORKSPACE/vcpkg_installed" \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
             -DNEOWPF_RENDERER_BACKEND=Vulkan \
             -DNEOWPF_USE_NEOLINT=OFF \
             -DBUILD_TESTING=ON
@@ -129,4 +164,14 @@ jobs:
         run: cmake --build build/linux --config Debug --parallel 2
 
       - name: Run Linux Debug tests
-        run: ctest --test-dir build/linux -C Debug --output-on-failure --parallel 2
+        run: ctest --test-dir build/linux -C Debug --output-on-failure --output-log "${{ github.workspace }}/build/linux/ctest-output.log" --parallel 2
+
+      - name: Upload Linux test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-debug-test-logs
+          path: |
+            build/linux/ctest-output.log
+            build/linux/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
