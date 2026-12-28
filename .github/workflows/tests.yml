@@ -65,9 +65,25 @@ jobs:
       - name: Configure Windows Debug
         shell: pwsh
         run: |
+          $windowsKitsRoot = Get-ItemPropertyValue `
+            -Path 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' `
+            -Name KitsRoot10
+          $windowsSdkLibraryRoot = Join-Path $windowsKitsRoot 'Lib'
+          $windowsSdkVersion = Get-ChildItem -Path $windowsSdkLibraryRoot -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+          if (-not $windowsSdkVersion) {
+            throw "Could not locate a versioned Windows SDK library directory under $windowsSdkLibraryRoot."
+          }
+          if (-not (Test-Path (Join-Path $windowsSdkVersion.FullName 'um\x64'))) {
+            throw "Windows SDK library directory is missing um\x64: $($windowsSdkVersion.FullName)"
+          }
+          $env:NEOWPF_WINDOWS_SDK_ROOT = $windowsSdkVersion.FullName
           cmake -S . -B build/windows `
             -G "Visual Studio 18 2026" `
             -A x64 `
+            "-DCMAKE_SYSTEM_VERSION=$($windowsSdkVersion.Name)" `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
             -DNEOWPF_RENDERER_BACKEND=D3D11 `
             -DNEOWPF_USE_NEOLINT=OFF `
