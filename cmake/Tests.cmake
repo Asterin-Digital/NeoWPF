@@ -170,6 +170,10 @@ if(BUILD_TESTING AND NOT ANDROID)
                     "-DEXPECTED_PATTERN=${NEOWPF_ENTRY_LINK_EXPECTED_PATTERN}"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/Automated/ExpectEntryLinkFailure.cmake"
             )
+            set_tests_properties(
+                "NeoWPF.${NEOWPF_ENTRY_LINK_FIXTURE}.ExpectedLinkFailure"
+                PROPERTIES RUN_SERIAL TRUE
+            )
         endforeach()
     endif()
 
