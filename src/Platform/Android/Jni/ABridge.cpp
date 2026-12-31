@@ -10,6 +10,7 @@ Copyright (c) 2026 Asterin Digital
 
 #include <NeoWPF/Diagnostics/Logger.h>
 #include <NeoWPF/Platform/Android/AHost.h>
+#include <NeoWPF/Platform/Android/AHostCoordinator.h>
 #include <NeoWPF/Platform/Android/AEnvironment.h>
 
 #include <Cudev/Convert/UtfConvert.h>
@@ -134,7 +135,7 @@ private:
 
 jlong NativeCreate(
     JNIEnv* environment,
-    jclass bridgeClass,
+    jclass,
     jobject activity,
     jstring dataDirectory,
     jstring dataUri,
@@ -162,7 +163,6 @@ jlong NativeCreate(
 
     return CreateAHost(
         environment,
-        bridgeClass,
         activity,
         std::filesystem::path(dataDirectoryUtf8),
         NeoWPF::Success<std::optional<std::string>>{std::move(uri)},
@@ -209,13 +209,29 @@ jboolean NativeSurfaceDestroyed(
 jboolean NativeSurfaceLeaseReleased(
     JNIEnv*, jclass, jlong hostId, jlong surfaceLeaseId) noexcept
 {
-    const auto host = FindAHost(hostId);
-    if (host && host->SurfaceLeaseReleased(surfaceLeaseId)) {
+    // release acks stay process-level, so closing activity callbacks does not lose them
+    if (AGetHostCoordinator().AcknowledgeSurfaceLease(
+            hostId, surfaceLeaseId)) {
         return JNI_TRUE;
     }
 
     NeoWPF::Diagnostics::LogWarn(
         "Rejected Android surface-release acknowledgement for stale host %lld",
+        static_cast<long long>(hostId));
+    return JNI_FALSE;
+}
+
+jboolean NativeActivityCommandCompleted(
+    JNIEnv*, jclass, jlong hostId, jlong commandId) noexcept
+{
+    if (hostId > 0 && commandId > 0 &&
+        AGetHostCoordinator().AcknowledgeActivityCommand(
+            hostId, static_cast<std::uint64_t>(commandId))) {
+        return JNI_TRUE;
+    }
+
+    NeoWPF::Diagnostics::LogWarn(
+        "Rejected Android Activity-command acknowledgement for host %lld",
         static_cast<long long>(hostId));
     return JNI_FALSE;
 }
@@ -233,13 +249,13 @@ void NativeDensityChanged(JNIEnv*, jclass, jlong handle, jint densityDpi) noexce
 }
 
 void NativeDestroy(
-    JNIEnv* environment, jclass, jlong handle) noexcept
+    JNIEnv*, jclass, jlong handle) noexcept
 {
     if (handle == 0) {
         return;
     }
 
-    if (!DestroyAHost(handle, environment)) {
+    if (!DestroyAHost(handle)) {
         NeoWPF::Diagnostics::Catastrophic(
             "Android host destruction failed or received a stale host handle");
     }
@@ -266,6 +282,11 @@ const JNINativeMethod kNativeMethods[] = {
         const_cast<char*>("nativeSurfaceLeaseReleased"),
         const_cast<char*>("(JJ)Z"),
         reinterpret_cast<void*>(&NativeSurfaceLeaseReleased),
+    },
+    {
+        const_cast<char*>("nativeActivityCommandCompleted"),
+        const_cast<char*>("(JJ)Z"),
+        reinterpret_cast<void*>(&NativeActivityCommandCompleted),
     },
     {
         const_cast<char*>("nativeDensityChanged"),
@@ -299,7 +320,7 @@ jint RegisterBridge(JNIEnv* environment) noexcept
     }
 
     const jmethodID finishActivityMethod = environment->GetStaticMethodID(
-        bridgeClass, "finishActivity", "(Landroid/app/Activity;)V");
+        bridgeClass, "finishActivity", "(Landroid/app/Activity;JJ)V");
     if (!finishActivityMethod || environment->ExceptionCheck()) {
         environment->ExceptionDescribe();
         environment->ExceptionClear();

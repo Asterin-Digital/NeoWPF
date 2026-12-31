@@ -15,6 +15,7 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 #pragma once
 
 #include <NeoWPF/Contracts/IPlatform.h>
+#include <NeoWPF/Platform/Android/AHostLifecycle.h>
 #include <NeoWPF/Platform/Android/AWindowing.h>
 #include <NeoWPF/Rendering/Vulkan/VulkanRendering.h>
 
@@ -30,7 +31,8 @@ namespace NeoWPF::Platform::Android {
 */
 class APlatform final : public NeoWPF::Contracts::IPlatform {
 public:
-    explicit APlatform(std::filesystem::path applicationDataDirectory);
+    APlatform(std::filesystem::path applicationDataDirectory,
+              AHostLifecycle* hostLifecycle);
     ~APlatform() override;
 
     /*
@@ -214,6 +216,7 @@ public:
 private:
     std::unique_ptr<NeoWPF::Contracts::IClipboard> m_clipboard;
     std::filesystem::path m_applicationDataDirectory;
+    AHostLifecycle* const m_hostLifecycle;
     AWindowing m_windowing;
     NeoWPF::Rendering::Vulkan::VulkanRendering m_rendering;
 };

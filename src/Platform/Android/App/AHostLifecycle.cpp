@@ -12,11 +12,21 @@ Copyright (c) 2026 Asterin Digital
 
 namespace NeoWPF::Platform::Android {
 
+void AHostLifecycle::SetNotifier(
+    ChangeNotifier notifier, void* context, std::int64_t hostId) noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_notifier = notifier;
+    m_notifierContext = context;
+    m_hostId = hostId;
+}
+
 bool AHostLifecycle::BeginPendingStart() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     if (m_state != State::Active || m_applicationFinished ||
-        m_threadFinished || m_inFlightCallbacks != 0) {
+        m_threadFinished || m_inFlightCallbacks != 0 ||
+        m_inFlightCommands != 0) {
         return false;
     }
 
@@ -26,23 +36,26 @@ bool AHostLifecycle::BeginPendingStart() noexcept
 
 bool AHostLifecycle::ActivatePendingStart() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_state == State::Active) {
-        return true;
-    }
-    if (m_state != State::PendingStart) {
-        return false;
-    }
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_state == State::Active) {
+            return true;
+        }
+        if (m_state != State::PendingStart) {
+            return false;
+        }
 
-    m_state = State::Active;
-    m_changed.notify_all();
+        m_state = State::Active;
+    }
+    NotifyChanged();
     return true;
 }
 
 bool AHostLifecycle::BeginCallback() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_state == State::Destroying || m_state == State::Destroyed) {
+    if (m_state == State::Retiring || m_state == State::Released ||
+        m_inFlightCallbacks == std::numeric_limits<std::size_t>::max()) {
         return false;
     }
 
@@ -52,27 +65,52 @@ bool AHostLifecycle::BeginCallback() noexcept
 
 void AHostLifecycle::EndCallback() noexcept
 {
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_inFlightCallbacks != 0) {
+            --m_inFlightCallbacks;
+            changed = true;
+        }
+    }
+    if (changed) {
+        NotifyChanged();
+    }
+}
+
+bool AHostLifecycle::BeginCommand() noexcept
+{
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_inFlightCallbacks == 0) {
-        return;
+    if (m_state == State::Retiring || m_state == State::Released ||
+        m_inFlightCommands == std::numeric_limits<std::size_t>::max()) {
+        return false;
     }
 
-    --m_inFlightCallbacks;
-    if (m_inFlightCallbacks == 0) {
-        if (m_threadFinished && m_outstandingSurfaceLeases == 0 &&
-            m_state != State::Active &&
-            m_state != State::ApplicationCompleted) {
-            m_state = State::Destroyed;
+    ++m_inFlightCommands;
+    return true;
+}
+
+void AHostLifecycle::EndCommand() noexcept
+{
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_inFlightCommands != 0) {
+            --m_inFlightCommands;
+            changed = true;
         }
-        m_changed.notify_all();
+    }
+    if (changed) {
+        NotifyChanged();
     }
 }
 
 bool AHostLifecycle::TrackSurfaceLease() noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_outstandingSurfaceLeases ==
-        std::numeric_limits<std::size_t>::max()) {
+    if (m_state == State::Released ||
+        m_outstandingSurfaceLeases ==
+            std::numeric_limits<std::size_t>::max()) {
         return false;
     }
 
@@ -82,119 +120,161 @@ bool AHostLifecycle::TrackSurfaceLease() noexcept
 
 bool AHostLifecycle::AcknowledgeSurfaceLease() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_outstandingSurfaceLeases == 0) {
-        return false;
-    }
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_outstandingSurfaceLeases == 0) {
+            return false;
+        }
 
-    --m_outstandingSurfaceLeases;
-    if (m_outstandingSurfaceLeases == 0) {
-        m_changed.notify_all();
+        --m_outstandingSurfaceLeases;
     }
+    NotifyChanged();
     return true;
-}
-
-void AHostLifecycle::WaitForCallbackDrain() noexcept
-{
-    std::unique_lock<std::mutex> lock(m_mutex);
-    m_changed.wait(lock, [this] {
-        return m_inFlightCallbacks == 0;
-    });
 }
 
 bool AHostLifecycle::CompleteApplication() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_applicationFinished || m_state == State::PendingStart) {
-        return false;
-    }
+    bool shouldFinishActivity = false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_applicationFinished || m_state == State::PendingStart ||
+            m_state == State::Retiring || m_state == State::Released) {
+            return false;
+        }
 
-    m_applicationFinished = true;
-    const bool shouldFinishActivity = m_state == State::Active;
-    if (shouldFinishActivity) {
-        m_state = State::ApplicationCompleted;
+        m_applicationFinished = true;
+        shouldFinishActivity = m_state == State::Active;
+        if (shouldFinishActivity) {
+            m_state = State::ApplicationCompleted;
+        }
     }
-    m_changed.notify_all();
+    NotifyChanged();
     return shouldFinishActivity;
+}
+
+void AHostLifecycle::MarkApplicationNotStarted() noexcept
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_state != State::PendingStart && m_state != State::Retiring) {
+            return;
+        }
+        m_applicationFinished = true;
+    }
+    NotifyChanged();
 }
 
 void AHostLifecycle::MarkThreadFinished() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_threadFinished = true;
-    if (m_inFlightCallbacks == 0 &&
-        m_outstandingSurfaceLeases == 0 &&
-        m_state == State::Destroying) {
-        m_state = State::Destroyed;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_applicationFinished = true;
+        m_threadFinished = true;
+        // finishActivity needs its lease before admission closes
+        if (m_state == State::Active ||
+            m_state == State::ApplicationCompleted) {
+            m_state = State::Retiring;
+        }
     }
-    m_changed.notify_all();
+    NotifyChanged();
 }
 
-void AHostLifecycle::BeginDestroy() noexcept
+void AHostLifecycle::MarkRendererCompleted() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_state == State::Destroying || m_state == State::Destroyed) {
-        return;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_rendererCompleted = true;
     }
-
-    m_stateBeforeDestroy = m_state;
-    m_state = State::Destroying;
-    m_changed.notify_all();
+    NotifyChanged();
 }
 
-void AHostLifecycle::CancelDestroy() noexcept
+void AHostLifecycle::MarkThreadJoined() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_state != State::Destroying) {
-        return;
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_threadFinished && !m_threadJoined) {
+            m_threadJoined = true;
+            changed = true;
+        }
     }
-
-    m_state = m_stateBeforeDestroy;
-    m_retirementPumpRequested = false;
-    m_changed.notify_all();
+    if (changed) {
+        NotifyChanged();
+    }
 }
 
-void AHostLifecycle::WaitForThreadFinished() noexcept
+void AHostLifecycle::MarkActivityReleased() noexcept
 {
-    std::unique_lock<std::mutex> lock(m_mutex);
-    m_changed.wait(lock, [this] {
-        return m_threadFinished;
-    });
-}
-
-void AHostLifecycle::WaitForRetirement() noexcept
-{
-    std::unique_lock<std::mutex> lock(m_mutex);
-    m_changed.wait(lock, [this] {
-        return m_retirementPumpRequested &&
-            m_threadFinished &&
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_state == State::Retiring &&
             m_inFlightCallbacks == 0 &&
-            m_outstandingSurfaceLeases == 0;
-    });
+            m_inFlightCommands == 0 &&
+            !m_activityReleased) {
+            m_activityReleased = true;
+            changed = true;
+        }
+    }
+    if (changed) {
+        NotifyChanged();
+    }
+}
+
+bool AHostLifecycle::BeginDestroy() noexcept
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_state == State::Retiring || m_state == State::Released) {
+            return false;
+        }
+
+        // close admission now, the coordinator can wait for existing leases by signal
+        m_state = State::Retiring;
+    }
+    NotifyChanged();
+    return true;
 }
 
 void AHostLifecycle::MarkRetirementPumpRequested() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_retirementPumpRequested = true;
-    m_changed.notify_all();
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_state != State::Retiring || m_retirementPumpRequested) {
+            return;
+        }
+        m_retirementPumpRequested = true;
+    }
+    NotifyChanged();
 }
 
-void AHostLifecycle::MarkDestroyed() noexcept
+bool AHostLifecycle::MarkReleased() noexcept
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_inFlightCallbacks == 0 &&
-        m_outstandingSurfaceLeases == 0 &&
-        m_threadFinished) {
-        m_state = State::Destroyed;
-        m_changed.notify_all();
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        // released means every owner is done, not just that retirement was requested
+        if (m_state != State::Retiring ||
+            m_inFlightCallbacks != 0 ||
+            m_inFlightCommands != 0 ||
+            m_outstandingSurfaceLeases != 0 ||
+            !m_applicationFinished ||
+            !m_threadFinished ||
+            !m_threadJoined ||
+            !m_rendererCompleted ||
+            !m_retirementPumpRequested ||
+            !m_activityReleased) {
+            return false;
+        }
+        m_state = State::Released;
     }
+    NotifyChanged();
+    return true;
 }
 
 bool AHostLifecycle::IsDestroying() const noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    return m_state == State::Destroying || m_state == State::Destroyed;
+    return m_state == State::Retiring || m_state == State::Released;
 }
 
 bool AHostLifecycle::IsCallbackDrainComplete() const noexcept
@@ -203,10 +283,62 @@ bool AHostLifecycle::IsCallbackDrainComplete() const noexcept
     return m_inFlightCallbacks == 0;
 }
 
+bool AHostLifecycle::IsActivityDrainComplete() const noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_inFlightCallbacks == 0 && m_inFlightCommands == 0;
+}
+
+bool AHostLifecycle::AreSurfaceLeasesReleased() const noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_outstandingSurfaceLeases == 0;
+}
+
+bool AHostLifecycle::IsReadyForRelease() const noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_state == State::Retiring &&
+        m_inFlightCallbacks == 0 &&
+        m_inFlightCommands == 0 &&
+        m_outstandingSurfaceLeases == 0 &&
+        m_applicationFinished &&
+        m_threadFinished &&
+        m_threadJoined &&
+        m_rendererCompleted &&
+        m_retirementPumpRequested &&
+        m_activityReleased;
+}
+
 AHostLifecycle::State AHostLifecycle::GetState() const noexcept
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_state;
+}
+
+AHostLifecycle::Snapshot AHostLifecycle::GetSnapshot() const noexcept
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return Snapshot{
+        m_state,
+        m_inFlightCallbacks,
+        m_inFlightCommands,
+        m_outstandingSurfaceLeases,
+        m_applicationFinished,
+        m_threadFinished,
+        m_threadJoined,
+        m_rendererCompleted,
+        m_retirementPumpRequested,
+        m_activityReleased,
+    };
+}
+
+void AHostLifecycle::NotifyChanged() const noexcept
+{
+    if (m_notifier) {
+        // callback goes to the pump, so keep it outside this lock
+        m_notifier(m_notifierContext, m_hostId);
+    }
 }
 
 }

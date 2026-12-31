@@ -23,7 +23,6 @@ class NeoWPFTextureView @JvmOverloads constructor(
 
     private val leases = IdentityHashMap<SurfaceTexture, SurfaceLease>()
     private var isClosing = false
-    private var closeCallback: (() -> Unit)? = null
 
     init {
         surfaceTextureListener = this
@@ -124,34 +123,21 @@ class NeoWPFTextureView @JvmOverloads constructor(
 
     override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) = Unit
 
-    fun close(callback: () -> Unit) {
+    fun close() {
         if (isClosing) {
             Log.e("NeoWPF", "Texture view close requested more than once")
             return
         }
         isClosing = true
-        closeCallback = callback
         if (!NativeBridge.surfaceLeases.closeHost(hostId)) {
             Log.e("NeoWPF", "Failed to close surface leases for host=$hostId")
         }
-        finishCloseIfReady()
     }
 
     private fun onLeaseReleased(lease: SurfaceLease) {
         if (leases[lease.texture] === lease) {
             leases.remove(lease.texture)
         }
-        finishCloseIfReady()
-    }
-
-    private fun finishCloseIfReady() {
-        if (!isClosing || leases.isNotEmpty()) {
-            return
-        }
-
-        val callback = closeCallback ?: return
-        closeCallback = null
-        callback()
     }
 
     companion object {

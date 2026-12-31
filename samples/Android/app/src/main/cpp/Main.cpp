@@ -13,7 +13,7 @@ Copyright (c) 2026 Asterin Digital
 
 using namespace NeoWPF;
 
-int Entry(const LaunchContext&)
+int NeoWPF::Core::Entry(const NeoWPF::Core::LaunchContext&)
 {
     NeoWPF::Diagnostics::SetGlobalLevel(NeoWPF::Diagnostics::Level::Trace);
     NeoWPF::Diagnostics::SetLevel(NeoWPF::Diagnostics::Category::GridLayout,

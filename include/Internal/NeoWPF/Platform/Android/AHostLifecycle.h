@@ -14,8 +14,8 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 
 #pragma once
 
-#include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <mutex>
 
 namespace NeoWPF::Platform::Android {
@@ -26,10 +26,46 @@ public:
         PendingStart,
         Active,
         ApplicationCompleted,
-        Destroying,
-        Destroyed,
+        Retiring,
+        Released,
     };
 
+    struct Snapshot final {
+        State state = State::Active;
+        std::size_t inFlightCallbacks = 0;
+        std::size_t inFlightCommands = 0;
+        std::size_t outstandingSurfaceLeases = 0;
+        bool applicationFinished = false;
+        bool threadFinished = false;
+        bool threadJoined = false;
+        bool rendererCompleted = false;
+        bool retirementPumpRequested = false;
+        bool activityReleased = false;
+    };
+
+    using ChangeNotifier = void (*)(void*, std::int64_t) noexcept;
+
+    AHostLifecycle() noexcept = default;
+    AHostLifecycle(const AHostLifecycle&) = delete;
+    AHostLifecycle& operator=(const AHostLifecycle&) = delete;
+
+    /*
+        @summary
+        Sets the process coordinator notification target.
+
+        @param notifier
+        Function called after lifecycle state changes.
+
+        @param context
+        Coordinator-owned notification context.
+
+        @param hostId
+        Host associated with this lifecycle.
+
+        @internal
+    */
+    void SetNotifier(ChangeNotifier notifier, void* context,
+                     std::int64_t hostId) noexcept;
     /*
         @summary
         Reserves a host for serialized startup.
@@ -43,9 +79,6 @@ public:
     /*
         @summary
         Activates a host after serialized startup.
-
-        @details
-        Activation follows release of the previously active process host.
 
         @returns
         True when the host can start or is already active.
@@ -72,6 +105,23 @@ public:
     void EndCallback() noexcept;
     /*
         @summary
+        Acquires an Activity command lease.
+
+        @returns
+        True when the command is accepted.
+
+        @internal
+    */
+    bool BeginCommand() noexcept;
+    /*
+        @summary
+        Releases an Activity command lease.
+
+        @internal
+    */
+    void EndCommand() noexcept;
+    /*
+        @summary
         Tracks a surface lease until Java confirms its release.
 
         @returns
@@ -92,13 +142,6 @@ public:
     bool AcknowledgeSurfaceLease() noexcept;
     /*
         @summary
-        Waits for all admitted callbacks to finish.
-
-        @internal
-    */
-    void WaitForCallbackDrain() noexcept;
-    /*
-        @summary
         Marks the application entry as completed.
 
         @returns
@@ -109,6 +152,13 @@ public:
     bool CompleteApplication() noexcept;
     /*
         @summary
+        Marks an unstarted pending host as having no application work.
+
+        @internal
+    */
+    void MarkApplicationNotStarted() noexcept;
+    /*
+        @summary
         Marks the application thread as finished.
 
         @internal
@@ -116,36 +166,35 @@ public:
     void MarkThreadFinished() noexcept;
     /*
         @summary
+        Marks renderer and device teardown as complete.
+
+        @internal
+    */
+    void MarkRendererCompleted() noexcept;
+    /*
+        @summary
+        Marks the application thread as joined.
+
+        @internal
+    */
+    void MarkThreadJoined() noexcept;
+    /*
+        @summary
+        Marks the Activity attachment references as released.
+
+        @internal
+    */
+    void MarkActivityReleased() noexcept;
+    /*
+        @summary
         Closes host callback admission and starts retirement.
 
-        @details
-        Process-level surface-release acknowledgements remain accepted during
-        retirement.
+        @returns
+        True when this call starts retirement.
 
         @internal
     */
-    void BeginDestroy() noexcept;
-    /*
-        @summary
-        Restores callback admission after a failed retirement request.
-
-        @internal
-    */
-    void CancelDestroy() noexcept;
-    /*
-        @summary
-        Waits for the application thread from a worker thread.
-
-        @internal
-    */
-    void WaitForThreadFinished() noexcept;
-    /*
-        @summary
-        Waits for the application thread, callbacks, and surface leases to drain.
-
-        @internal
-    */
-    void WaitForRetirement() noexcept;
+    bool BeginDestroy() noexcept;
     /*
         @summary
         Marks that the Android event pump received the retirement request.
@@ -155,17 +204,20 @@ public:
     void MarkRetirementPumpRequested() noexcept;
     /*
         @summary
-        Marks the host as fully destroyed.
+        Marks the host as fully released.
+
+        @returns
+        True when every release condition is satisfied.
 
         @internal
     */
-    void MarkDestroyed() noexcept;
+    bool MarkReleased() noexcept;
     /*
         @summary
         Reports whether callback admission is closed.
 
         @returns
-        True when retirement or destruction has started.
+        True when retirement or release has started.
 
         @internal
     */
@@ -182,6 +234,36 @@ public:
     bool IsCallbackDrainComplete() const noexcept;
     /*
         @summary
+        Reports whether callback and command leases have drained.
+
+        @returns
+        True when no Activity-scoped operation is active.
+
+        @internal
+    */
+    bool IsActivityDrainComplete() const noexcept;
+    /*
+        @summary
+        Reports whether all surface leases have been acknowledged.
+
+        @returns
+        True when no surface lease remains.
+
+        @internal
+    */
+    bool AreSurfaceLeasesReleased() const noexcept;
+    /*
+        @summary
+        Reports whether all host completion gates are satisfied.
+
+        @returns
+        True when the host can be released.
+
+        @internal
+    */
+    bool IsReadyForRelease() const noexcept;
+    /*
+        @summary
         Gets the current lifecycle state.
 
         @returns
@@ -190,17 +272,34 @@ public:
         @internal
     */
     State GetState() const noexcept;
+    /*
+        @summary
+        Returns a consistent lifecycle snapshot.
+
+        @returns
+        Current host state and completion gates.
+
+        @internal
+    */
+    Snapshot GetSnapshot() const noexcept;
 
 private:
+    void NotifyChanged() const noexcept;
+
     mutable std::mutex m_mutex;
-    std::condition_variable m_changed;
     std::size_t m_inFlightCallbacks = 0;
+    std::size_t m_inFlightCommands = 0;
     std::size_t m_outstandingSurfaceLeases = 0;
     State m_state = State::Active;
-    State m_stateBeforeDestroy = State::Active;
     bool m_applicationFinished = false;
     bool m_threadFinished = false;
+    bool m_threadJoined = false;
+    bool m_rendererCompleted = false;
     bool m_retirementPumpRequested = false;
+    bool m_activityReleased = false;
+    ChangeNotifier m_notifier = nullptr;
+    void* m_notifierContext = nullptr;
+    std::int64_t m_hostId = 0;
 };
 
 }

@@ -57,10 +57,13 @@ class NeoWPFActivity : ComponentActivity() {
         val view = nativeView
         nativeView = null
         if (handle != 0L && view != null) {
-            view.close {
-                Log.i("NeoWPF", "TextureView leases retired; destroying host")
-                NativeBridge.nativeDestroy(handle)
+            // close Kotlin lease admission before native snapshots accepted surfaces
+            try {
+                view.close()
+            } catch (exception: IllegalStateException) {
+                Log.e("NeoWPF", "Failed to close TextureView leases", exception)
             }
+            NativeBridge.nativeDestroy(handle)
         } else if (handle != 0L) {
             NativeBridge.nativeDestroy(handle)
         }

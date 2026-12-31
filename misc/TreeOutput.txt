@@ -189,6 +189,7 @@
 │   ├── CMakePresets.json
 │   ├── include
 │   │   └── NeoPM
+│   ├── private
 │   ├── src
 │   │   └── main.cpp
 │   └── tests
@@ -441,10 +442,11 @@
 │       │   ├── CurlHttp.h
 │       │   ├── NativeWindow.h
 │       │   ├── PlatformUtils.h
-│       │   └── Services
-│       │       ├── Clipboard.h
-│       │       ├── FilePicker.h
-│       │       └── Services.h
+│       │   ├── Services
+│       │   │   ├── Clipboard.h
+│       │   │   ├── FilePicker.h
+│       │   │   └── Services.h
+│       │   └── Windows
 │       ├── Rendering
 │       │   ├── D3D11
 │       │   │   └── WRendering.h
@@ -665,6 +667,136 @@
 │   ├── GitTree.txt
 │   └── TreeOutput.txt
 ├── out.txt
+├── private
+│   ├── AndroidJniTeardown_Plan.md
+│   ├── Commits
+│   │   ├── CNWPF10.md
+│   │   ├── CNWPF7.md
+│   │   ├── CommitTemplate.md
+│   │   ├── FNWPF11.md
+│   │   ├── FNWPF12.md
+│   │   ├── FNWPF17.md
+│   │   ├── FNWPF26.md
+│   │   ├── FNWPF27.md
+│   │   ├── FNWPF29.md
+│   │   ├── FNWPF3.md
+│   │   ├── FNWPF30.md
+│   │   ├── FNWPF31.md
+│   │   ├── FNWPF32.md
+│   │   ├── FNWPF6.md
+│   │   ├── RNWPF1.md
+│   │   ├── RNWPF13.md
+│   │   ├── RNWPF14.md
+│   │   ├── RNWPF15.md
+│   │   ├── RNWPF16.md
+│   │   ├── RNWPF18.md
+│   │   ├── RNWPF19.md
+│   │   ├── RNWPF2.md
+│   │   ├── RNWPF20.md
+│   │   ├── RNWPF21.md
+│   │   ├── RNWPF22.md
+│   │   ├── RNWPF23.md
+│   │   ├── RNWPF24.md
+│   │   ├── RNWPF25.md
+│   │   ├── RNWPF28.md
+│   │   ├── RNWPF33.md
+│   │   ├── RNWPF4.md
+│   │   ├── RNWPF5.md
+│   │   ├── RNWPF8.md
+│   │   └── RNWPF9.md
+│   ├── Embedded
+│   │   └── NotoSans-Regular.ttf
+│   ├── Etc
+│   │   ├── CommentingStyle.md
+│   │   ├── Control
+│   │   │   ├── README.md
+│   │   │   ├── requirements.txt
+│   │   │   └── server.py
+│   │   ├── CurrentGitChanges.md
+│   │   ├── Debugging.md
+│   │   ├── Desc.md
+│   │   ├── FeatMap.md
+│   │   ├── MustAvoid.md
+│   │   ├── NeoWPF.Map.md
+│   │   ├── ReviewModel.md
+│   │   ├── Tree.md
+│   │   └── UserProfile.md
+│   ├── FixedOrComplete
+│   │   ├── .DoNotDeleteThese!
+│   │   ├── AndroidBootstrap_Plan.md
+│   │   ├── AndroidPlatform_Plan.old.md
+│   │   ├── AndroidTextureLifetimeAndMore_Plan.md
+│   │   ├── AndroidVulkanFollowupResearch.md
+│   │   ├── BrushesAndGradients_Plan.old.md
+│   │   ├── CanvasPlan.md
+│   │   ├── ChromeCustomizationPlan.md
+│   │   ├── ComboBoxPlan.md
+│   │   ├── ContentMigration.md
+│   │   ├── CrossPlatformPlan.md
+│   │   ├── DWriteDoc.md
+│   │   ├── DataBindingImpl.md
+│   │   ├── DataBindingNotes.md
+│   │   ├── DirectWrite.Local.h
+│   │   ├── DotNetFollowupPlan.md
+│   │   ├── DotNetFollowupPlan2.md
+│   │   ├── DotNetReviewPlan.md
+│   │   ├── ExtendedUsings_Plan.md
+│   │   ├── FrameworkNotes.md
+│   │   ├── FrameworkRefactor.md
+│   │   ├── LayoutIntCallers.md
+│   │   ├── ListBoxPlan.md
+│   │   ├── LocalesPlan.md
+│   │   ├── NeoLintPlan.md
+│   │   ├── NeoLintSpeedIssuesPlan.md
+│   │   ├── PrePlatformMigrationIssues.md
+│   │   ├── ProjectManagerPlan.md
+│   │   ├── ReaponsiveLayout_Plan.old.md
+│   │   ├── RotationDriftFix.md
+│   │   ├── ScrollbarRefactor.md
+│   │   ├── TextBlockRotationDrift.md
+│   │   ├── TextBoxIssues.md
+│   │   ├── TextBoxRefactor.md
+│   │   ├── TextUsageMap.md
+│   │   ├── ThreadingPlan.md
+│   │   ├── TransparentAndOverlayWindowsPlan.md
+│   │   ├── TriggersAndAnimationsPlan.md
+│   │   ├── UniformGridPlan.md
+│   │   ├── VirtualizationPlan.md
+│   │   ├── WindowsDependencyMap.md
+│   │   ├── XAMLBaseImplPlan.md
+│   │   ├── XAMLCodeBehindPlan.md
+│   │   ├── XAMLNotes.md
+│   │   ├── XAMLPlan.md
+│   │   ├── XAMLTypePlan.md
+│   │   ├── XamlApplicationPlan.md
+│   │   └── XamlStylingPlan.md
+│   ├── Future
+│   │   ├── Activities_Plan.md
+│   │   ├── BackwardsCompatibility_Plan.md
+│   │   ├── CrashHandler_Plan.md
+│   │   ├── DotNetStructure.md
+│   │   ├── GradientsAndBrushes_Plan.md
+│   │   ├── NWpfDotNet_Plan.md
+│   │   ├── NeoWPF.Roadmap.md
+│   │   ├── PerfAndOwnership.md
+│   │   ├── RespLayoutStatus.md
+│   │   └── ResponsiveLayout_Plan.md
+│   ├── NativeToBridgeStatus.md
+│   ├── NativetoJniBridge_Plan.md
+│   ├── NeoPMRewrite_Plan.md
+│   ├── NeoWPF.code-workspace
+│   ├── Next.md
+│   ├── Scripts
+│   │   ├── BackupSource.py
+│   │   ├── Build.py
+│   │   ├── PrepareActivityReview.py
+│   │   ├── PullChangesToFile.py
+│   │   ├── Tests.py
+│   │   ├── UpdateTreeFile.py
+│   │   ├── build-android-debug
+│   │   └── test.py
+│   └── Zipped
+│       └── NeoWPF_Source.zip
 ├── samples
 │   ├── Android
 │   │   ├── .kotlin

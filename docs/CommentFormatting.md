@@ -32,7 +32,7 @@
 4. You cannot include internal arlgorithm details in documentation
 5. You MUST, under any circumstances, mark said method as @internal if IT IS internal.
 6. todo, note tags cannot be used in documented header files.
-7. You cannot use regular // plain comments, or /* plain multiline comments */ in a documented header file
+7. Do not use plain `//` or `/* ... */` comments to document declarations in a header. The standard license, copyright, and header-warning preamble is exempt; declaration documentation must use tagged comment blocks.
 8. Every comment block must have it's tag at the top, and the comment at the bottom, they cannot be one the same line.
 9. todo, note tags can only be used in source files when you leave a small small note that tells the future developer what not to do, and a todo when something is unfinished.
 10. Leaving a known internal method name not marked as @internal will trigger a compile error at build time.

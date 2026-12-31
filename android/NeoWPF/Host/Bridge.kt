@@ -19,10 +19,15 @@ object NativeBridge {
     )
 
     @JvmStatic
-    fun finishActivity(activity: Activity) {
+    fun finishActivity(activity: Activity, hostId: Long, commandId: Long) {
         activity.runOnUiThread {
-            if (!activity.isFinishing) {
-                activity.finish()
+            // native retirement waits for this ui work, even when finishing throws
+            try {
+                if (!activity.isFinishing) {
+                    activity.finish()
+                }
+            } finally {
+                nativeActivityCommandCompleted(hostId, commandId)
             }
         }
     }
@@ -62,6 +67,12 @@ object NativeBridge {
     external fun nativeSurfaceLeaseReleased(
         hostId: Long,
         surfaceLeaseId: Long
+    ): Boolean
+
+    @JvmStatic
+    external fun nativeActivityCommandCompleted(
+        hostId: Long,
+        commandId: Long
     ): Boolean
 
     @JvmStatic

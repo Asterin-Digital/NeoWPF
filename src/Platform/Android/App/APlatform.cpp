@@ -76,10 +76,14 @@ bool LoadEmbeddedFallbackFont()
 
 }
 
-APlatform::APlatform(std::filesystem::path applicationDataDirectory)
+APlatform::APlatform(
+    std::filesystem::path applicationDataDirectory,
+    AHostLifecycle* hostLifecycle)
         : m_clipboard(std::make_unique<AClipboard>()),
-            m_applicationDataDirectory(std::move(applicationDataDirectory))
+            m_applicationDataDirectory(std::move(applicationDataDirectory)),
+            m_hostLifecycle(hostLifecycle)
 {
+    // AHost owns this lifecycle object longer than the platform stays registered
 }
 
 APlatform::~APlatform() = default;
@@ -100,13 +104,18 @@ NeoWPF::Core::DeviceCategory APlatform::GetDeviceCategory() const noexcept
 
 int APlatform::RunApplication(std::chrono::seconds startupTimeout)
 {
+    // without a surface, the shared run loop never gets a renderer to use
     if (!m_windowing.WaitForSurface(startupTimeout)) {
         m_windowing.ShowFatalError(L"NeoWPF Error", L"Timed out waiting for the Android surface.");
         m_windowing.Stop();
+        m_hostLifecycle->MarkRendererCompleted();
         return -1;
     }
+
     const int result = NeoWPF::Core::RunDesktopApp(startupTimeout);
     m_windowing.Stop();
+    // this signal happens before the application thread returns, joining stays a separate gate
+    m_hostLifecycle->MarkRendererCompleted();
     return result;
 }
 

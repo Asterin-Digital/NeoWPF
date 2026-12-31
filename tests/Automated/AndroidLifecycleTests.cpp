@@ -10,10 +10,6 @@ Copyright (c) 2026 Asterin Digital
 
 #include <NeoWPF/Platform/Android/AHostLifecycle.h>
 
-#include <chrono>
-#include <future>
-#include <thread>
-
 namespace {
 
 using NeoWPF::Platform::Android::AHostLifecycle;
@@ -22,29 +18,18 @@ TEST(AndroidHostLifecycleTests, PendingStartAdmitsCallbacksBeforeActivation)
 {
     AHostLifecycle lifecycle;
 
+    // startup events can arrive before this host owns the process platform
     ASSERT_TRUE(lifecycle.BeginPendingStart());
     EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::PendingStart);
     EXPECT_FALSE(lifecycle.CompleteApplication());
     ASSERT_TRUE(lifecycle.BeginCallback());
+    ASSERT_TRUE(lifecycle.BeginCommand());
     lifecycle.EndCallback();
+    lifecycle.EndCommand();
 
     EXPECT_TRUE(lifecycle.ActivatePendingStart());
     EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Active);
     EXPECT_TRUE(lifecycle.CompleteApplication());
-}
-
-TEST(AndroidHostLifecycleTests, CancelledPendingStartRestoresCallbackAdmission)
-{
-    AHostLifecycle lifecycle;
-
-    ASSERT_TRUE(lifecycle.BeginPendingStart());
-    lifecycle.BeginDestroy();
-    EXPECT_FALSE(lifecycle.BeginCallback());
-    lifecycle.CancelDestroy();
-
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::PendingStart);
-    EXPECT_TRUE(lifecycle.BeginCallback());
-    lifecycle.EndCallback();
 }
 
 TEST(AndroidHostLifecycleTests, CompletesApplicationOnlyOnce)
@@ -58,189 +43,73 @@ TEST(AndroidHostLifecycleTests, CompletesApplicationOnlyOnce)
         AHostLifecycle::State::ApplicationCompleted);
 }
 
-TEST(AndroidHostLifecycleTests, DestroyClosesAdmissionWithoutWaiting)
+TEST(AndroidHostLifecycleTests, RetirementClosesAdmissionAndWaitsForLeases)
 {
     AHostLifecycle lifecycle;
     ASSERT_TRUE(lifecycle.BeginCallback());
+    ASSERT_TRUE(lifecycle.BeginCommand());
 
     lifecycle.BeginDestroy();
-    ASSERT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
+    ASSERT_EQ(lifecycle.GetState(), AHostLifecycle::State::Retiring);
     EXPECT_FALSE(lifecycle.BeginCallback());
+    EXPECT_FALSE(lifecycle.BeginCommand());
     EXPECT_FALSE(lifecycle.CompleteApplication());
     EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
+    EXPECT_FALSE(lifecycle.IsActivityDrainComplete());
 
     lifecycle.EndCallback();
     EXPECT_TRUE(lifecycle.IsCallbackDrainComplete());
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
+    EXPECT_FALSE(lifecycle.IsActivityDrainComplete());
+    lifecycle.EndCommand();
+    EXPECT_TRUE(lifecycle.IsActivityDrainComplete());
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Retiring);
 }
 
-TEST(AndroidHostLifecycleTests, LateCallbacksAreRejectedWhileAdmittedCallbackDrains)
-{
-    AHostLifecycle lifecycle;
-    std::promise<void> callbackEntered;
-    std::promise<void> allowCallbackToFinish;
-    auto callbackEnteredFuture = callbackEntered.get_future();
-    auto allowCallbackToFinishFuture = allowCallbackToFinish.get_future();
-    ASSERT_TRUE(lifecycle.BeginCallback());
-    std::thread callbackThread(
-        [&lifecycle, &callbackEntered, &allowCallbackToFinishFuture] {
-            callbackEntered.set_value();
-            allowCallbackToFinishFuture.wait();
-            lifecycle.EndCallback();
-        });
-
-    callbackEnteredFuture.wait();
-    lifecycle.BeginDestroy();
-
-    EXPECT_FALSE(lifecycle.BeginCallback());
-    EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
-
-    allowCallbackToFinish.set_value();
-    callbackThread.join();
-
-    EXPECT_TRUE(lifecycle.IsCallbackDrainComplete());
-}
-
-TEST(AndroidHostLifecycleTests, CallbackDrainWaitCompletesAfterAdmittedCallbacksEnd)
-{
-    AHostLifecycle lifecycle;
-    ASSERT_TRUE(lifecycle.BeginCallback());
-    ASSERT_TRUE(lifecycle.BeginCallback());
-
-    std::promise<void> waitStarted;
-    std::promise<void> waitFinished;
-    auto waitStartedFuture = waitStarted.get_future();
-    auto waitFinishedFuture = waitFinished.get_future();
-    std::thread waitThread([&lifecycle, &waitStarted, &waitFinished] {
-        waitStarted.set_value();
-        lifecycle.WaitForCallbackDrain();
-        waitFinished.set_value();
-    });
-
-    waitStartedFuture.wait();
-    EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
-    lifecycle.EndCallback();
-    EXPECT_FALSE(lifecycle.IsCallbackDrainComplete());
-    lifecycle.EndCallback();
-    waitFinishedFuture.wait();
-    waitThread.join();
-    EXPECT_TRUE(lifecycle.IsCallbackDrainComplete());
-}
-
-TEST(AndroidHostLifecycleTests, ReaperWaitNotificationDoesNotBlockRetirementRequest)
-{
-    AHostLifecycle lifecycle;
-    std::promise<void> waitStarted;
-    std::promise<void> waitFinished;
-    auto waitStartedFuture = waitStarted.get_future();
-    auto waitFinishedFuture = waitFinished.get_future();
-    std::thread waitThread([&lifecycle, &waitStarted, &waitFinished] {
-        waitStarted.set_value();
-        lifecycle.WaitForThreadFinished();
-        waitFinished.set_value();
-    });
-
-    waitStartedFuture.wait();
-    lifecycle.BeginDestroy();
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
-    EXPECT_FALSE(lifecycle.CompleteApplication());
-    lifecycle.MarkThreadFinished();
-    waitFinishedFuture.wait();
-    waitThread.join();
-}
-
-TEST(AndroidHostLifecycleTests, RetirementWaitsForThreadAndCallbackDrain)
-{
-    AHostLifecycle lifecycle;
-    ASSERT_TRUE(lifecycle.BeginCallback());
-
-    std::promise<void> waitStarted;
-    std::promise<void> waitFinished;
-    auto waitStartedFuture = waitStarted.get_future();
-    auto waitFinishedFuture = waitFinished.get_future();
-    std::thread waitThread([&lifecycle, &waitStarted, &waitFinished] {
-        waitStarted.set_value();
-        lifecycle.WaitForRetirement();
-        waitFinished.set_value();
-    });
-
-    waitStartedFuture.wait();
-    lifecycle.BeginDestroy();
-    lifecycle.MarkThreadFinished();
-    lifecycle.MarkRetirementPumpRequested();
-    EXPECT_EQ(
-        waitFinishedFuture.wait_for(std::chrono::milliseconds(1)),
-        std::future_status::timeout);
-
-    lifecycle.EndCallback();
-    waitFinishedFuture.wait();
-    waitThread.join();
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroyed);
-}
-
-TEST(
-    AndroidHostLifecycleTests,
-    RetirementWaitsForOutstandingSurfaceLeaseAcknowledgements)
+TEST(AndroidHostLifecycleTests, ReleaseWaitsForEveryIndependentCompletionGate)
 {
     AHostLifecycle lifecycle;
     ASSERT_TRUE(lifecycle.TrackSurfaceLease());
+    ASSERT_TRUE(lifecycle.BeginCallback());
+    ASSERT_TRUE(lifecycle.BeginCommand());
 
-    std::promise<void> waitStarted;
-    std::promise<void> waitFinished;
-    auto waitStartedFuture = waitStarted.get_future();
-    auto waitFinishedFuture = waitFinished.get_future();
-    std::thread waitThread([&lifecycle, &waitStarted, &waitFinished] {
-        waitStarted.set_value();
-        lifecycle.WaitForRetirement();
-        waitFinished.set_value();
-    });
-
-    waitStartedFuture.wait();
+    // native teardown can finish before callbacks, commands, or Java leases do
     lifecycle.BeginDestroy();
+    lifecycle.MarkApplicationNotStarted();
     lifecycle.MarkThreadFinished();
+    lifecycle.MarkThreadJoined();
+    lifecycle.MarkRendererCompleted();
     lifecycle.MarkRetirementPumpRequested();
-    EXPECT_FALSE(lifecycle.BeginCallback());
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroying);
-    EXPECT_EQ(
-        waitFinishedFuture.wait_for(std::chrono::milliseconds(1)),
-        std::future_status::timeout);
+
+    EXPECT_FALSE(lifecycle.MarkReleased());
+    EXPECT_FALSE(lifecycle.GetSnapshot().activityReleased);
+
+    lifecycle.EndCallback();
+    EXPECT_FALSE(lifecycle.IsReadyForRelease());
+    lifecycle.EndCommand();
+    lifecycle.MarkActivityReleased();
+    EXPECT_FALSE(lifecycle.IsReadyForRelease());
 
     EXPECT_TRUE(lifecycle.AcknowledgeSurfaceLease());
     EXPECT_FALSE(lifecycle.AcknowledgeSurfaceLease());
-    waitFinishedFuture.wait();
-    waitThread.join();
-
-    lifecycle.MarkDestroyed();
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroyed);
+    EXPECT_TRUE(lifecycle.IsReadyForRelease());
+    EXPECT_TRUE(lifecycle.MarkReleased());
+    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Released);
+    EXPECT_FALSE(lifecycle.BeginCallback());
+    EXPECT_FALSE(lifecycle.TrackSurfaceLease());
 }
 
-TEST(AndroidHostLifecycleTests, FailedRetirementRequestRestoresAdmission)
+TEST(AndroidHostLifecycleTests, ThreadMustFinishBeforeItCanBeMarkedJoined)
 {
     AHostLifecycle lifecycle;
 
     lifecycle.BeginDestroy();
-    lifecycle.CancelDestroy();
+    lifecycle.MarkThreadJoined();
+    EXPECT_FALSE(lifecycle.GetSnapshot().threadJoined);
 
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Active);
-    EXPECT_TRUE(lifecycle.BeginCallback());
-}
-
-TEST(AndroidHostLifecycleTests, MarksDestroyedOnlyAfterShutdownAndCallbackDrain)
-{
-    AHostLifecycle lifecycle;
-    ASSERT_TRUE(lifecycle.BeginCallback());
-
-    EXPECT_TRUE(lifecycle.CompleteApplication());
-    lifecycle.MarkDestroyed();
-    EXPECT_EQ(
-        lifecycle.GetState(),
-        AHostLifecycle::State::ApplicationCompleted);
-
-    lifecycle.EndCallback();
-    lifecycle.BeginDestroy();
+    lifecycle.MarkApplicationNotStarted();
     lifecycle.MarkThreadFinished();
-    lifecycle.MarkDestroyed();
-    EXPECT_EQ(lifecycle.GetState(), AHostLifecycle::State::Destroyed);
+    lifecycle.MarkThreadJoined();
+    EXPECT_TRUE(lifecycle.GetSnapshot().threadJoined);
 }
 
 }

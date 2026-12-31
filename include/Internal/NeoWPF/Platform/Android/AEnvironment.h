@@ -42,6 +42,16 @@ jmethodID AGetFinishActivityMethod() noexcept;
 void ASetFinishActivityMethod(jmethodID method) noexcept;
 /*
     @summary
+    Returns the process-owned NativeBridge class reference.
+
+    @returns
+    The retained bridge class, or null before JNI initialization.
+
+    @internal
+*/
+jclass AGetBridgeClass() noexcept;
+/*
+    @summary
     Starts the process channel for Java surface-release commands.
 
     @param environment

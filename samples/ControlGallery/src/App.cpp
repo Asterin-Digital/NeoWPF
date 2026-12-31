@@ -9,9 +9,7 @@ Copyright (c) 2026 Asterin Digital
 #include <NeoWPF/NeoWPF.h>
 #include <Gallery/MainWindow.h>
 
-using namespace NeoWPF;
-
-int Entry(const LaunchContext&)
+int NeoWPF::Core::Entry(const NeoWPF::Core::LaunchContext&)
 {
     NeoWPF::Core::Application::Initialize();
     NeoWPF::Diagnostics::InitializeCrashHandler();

@@ -25,6 +25,7 @@ namespace {
 
 std::atomic<JavaVM*> s_javaVm{nullptr};
 std::atomic<jmethodID> s_finishActivityMethod{nullptr};
+std::atomic<jclass> s_bridgeClass{nullptr};
 
 struct SurfaceLeaseRelease final {
     std::int64_t hostId = 0;
@@ -152,6 +153,11 @@ jmethodID AGetFinishActivityMethod() noexcept
     return s_finishActivityMethod.load(std::memory_order_acquire);
 }
 
+jclass AGetBridgeClass() noexcept
+{
+    return s_bridgeClass.load(std::memory_order_acquire);
+}
+
 void ASetFinishActivityMethod(jmethodID method) noexcept
 {
     s_finishActivityMethod.store(method, std::memory_order_release);
@@ -182,6 +188,7 @@ bool AStartJniCommandQueue(
 
     commands.bridgeClass = bridgeClassGlobal;
     commands.releaseSurfaceLeaseMethod = releaseSurfaceLeaseMethod;
+    s_bridgeClass.store(bridgeClassGlobal, std::memory_order_release);
     commands.stopping = false;
     try {
         commands.worker = std::thread(
@@ -192,6 +199,7 @@ bool AStartJniCommandQueue(
     } catch (const std::exception& exception) {
         commands.bridgeClass = nullptr;
         commands.releaseSurfaceLeaseMethod = nullptr;
+        s_bridgeClass.store(nullptr, std::memory_order_release);
         environment->DeleteGlobalRef(bridgeClassGlobal);
         NeoWPF::Diagnostics::Catastrophic(
             "Could not start the Android JNI command thread: %s",
@@ -254,6 +262,7 @@ void AStopJniCommandQueue(JNIEnv* environment) noexcept
         std::lock_guard<std::mutex> lock(commands.mutex);
         bridgeClass = std::exchange(commands.bridgeClass, nullptr);
         commands.releaseSurfaceLeaseMethod = nullptr;
+        s_bridgeClass.store(nullptr, std::memory_order_release);
         commands.started = false;
         commands.stopping = false;
         undeliveredCommands = commands.pending.size();

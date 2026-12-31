@@ -68,6 +68,10 @@ Copyright (c) 2026 Asterin Digital
  * Media support is optional and requires enabling
  * NEOWPF_ENABLE_MEDIA when building NeoWPF or using NeoPM to enable it.
  *
+ * NOTICE
+ * NeoWPF does not abstract every OS feature, if you need extra functionality you should use our other library called Winux
+ * See on GitHub organization "Past-Horizon/Winux" for more information (for Windows and Linux).
+ * NeoWPF is a part of the Asterin Digital organization, and not related to Winux.
  *
  *============================================================*
  */

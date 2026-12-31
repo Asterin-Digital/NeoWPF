@@ -12,12 +12,12 @@ Copyright (c) 2026 Asterin Digital
 #include <NeoWPF/Core/Application/Startup/EntryRunner.h>
 #include <NeoWPF/Diagnostics/Logger.h>
 #include <NeoWPF/Platform/Android/AEnvironment.h>
+#include <NeoWPF/Platform/Android/AHostCoordinator.h>
 #include <NeoWPF/Platform/Android/APlatform.h>
 #include <NeoWPF/Platform/PlatformRegistry.h>
 
 #include <android/native_window_jni.h>
 
-#include <chrono>
 #include <exception>
 #include <memory>
 #include <mutex>
@@ -29,6 +29,7 @@ namespace {
 
 APlatform* CurrentAndroidPlatform() noexcept
 {
+    // the coordinator owns the process slot, so this should only be the active host
     return dynamic_cast<APlatform*>(NeoWPF::Platform::CurrentPlatform());
 }
 
@@ -36,26 +37,20 @@ APlatform* CurrentAndroidPlatform() noexcept
 
 AHost::AHost(
     jlong handle,
-    JavaVM* javaVm,
-    jobject activity,
-    jclass bridgeClass,
-    jmethodID finishActivityMethod,
     std::filesystem::path applicationDataDirectory,
     NeoWPF::Result<std::optional<std::string>> dataUri,
     int densityDpi)
     : m_handle(handle),
-      m_javaVm(javaVm),
-      m_activity(activity),
-      m_bridgeClass(bridgeClass),
-      m_finishActivityMethod(finishActivityMethod),
       m_applicationDataDirectory(std::move(applicationDataDirectory)),
       m_dataUri(std::move(dataUri)),
       m_initialDensityDpi(densityDpi)
 {
+    // activity references live with the coordinator, not with this app-thread owner
 }
 
 AHost::~AHost()
 {
+    // a joinable thread here means the reaper never finished its part
     if (m_applicationThread.joinable()) {
         std::terminate();
     }
@@ -63,8 +58,10 @@ AHost::~AHost()
 
 bool AHost::Start() noexcept
 {
+    // callbacks can queue early events, so keep them out until setup and replay are done
     std::unique_lock<std::mutex> startLock(m_startMutex);
     const auto releaseQueuedWindows = [this] {
+        // each queued surface event owns one ANativeWindow reference
         for (const auto& event : m_pendingEvents) {
             if (event.type == PendingEventType::SurfaceAvailable &&
                 event.nativeWindow) {
@@ -75,11 +72,13 @@ bool AHost::Start() noexcept
     };
 
     try {
-        auto platform = std::make_unique<APlatform>(m_applicationDataDirectory);
+        auto platform = std::make_unique<APlatform>(
+            m_applicationDataDirectory, &m_lifecycle);
         auto* const androidPlatform = platform.get();
         NeoWPF::Platform::RegisterPlatform(std::move(platform));
         auto& windowing =
             static_cast<AWindowing&>(androidPlatform->Windowing());
+        // density has to be ready before the first surface gets applied
         if (!windowing.SetDensityDpi(m_initialDensityDpi)) {
             NeoWPF::Diagnostics::Catastrophic(
                 "Android host received an invalid initial display density");
@@ -89,6 +88,7 @@ bool AHost::Start() noexcept
             return false;
         }
 
+        // onCreate may have queued surfaces before this host got the process slot
         while (!m_pendingEvents.empty()) {
             PendingEvent event = std::move(m_pendingEvents.front());
             m_pendingEvents.pop_front();
@@ -102,12 +102,14 @@ bool AHost::Start() noexcept
             }
         }
 
+        // after activation, callbacks can go straight to the live platform
         if (!m_lifecycle.ActivatePendingStart()) {
             NeoWPF::Platform::RegisterPlatform(nullptr);
             m_startFailed = true;
             return false;
         }
 
+        // the platform and its early events are ready before Entry starts
         m_applicationThread = std::thread(&AHost::RunApplication, this);
         m_started = true;
         return true;
@@ -119,31 +121,30 @@ bool AHost::Start() noexcept
             "Failed to start the Android application thread");
     }
 
+    // startup failed, undo platform registration and drop refs still in the queue
     NeoWPF::Platform::RegisterPlatform(nullptr);
     releaseQueuedWindows();
     m_startFailed = true;
     return false;
 }
 
-bool AHost::Destroy(JNIEnv* environment) noexcept
+bool AHost::Destroy() noexcept
 {
-    if (!environment) {
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android host destruction requires a live JNI environment");
-        return false;
+    // duplicate activity teardown is already covered by the first close
+    if (m_lifecycle.GetState() == AHostLifecycle::State::Retiring) {
+        return true;
     }
 
-    m_lifecycle.BeginDestroy();
-    return true;
+    return m_lifecycle.BeginDestroy();
 }
 
-void AHost::ReapApplication() noexcept
+bool AHost::BeginRetirement() noexcept
 {
-    m_lifecycle.WaitForCallbackDrain();
-
+    // get every accepted surface into the retirement path before setting the quit fence
     for (;;) {
         jlong surfaceLeaseId = 0;
         {
+            std::lock_guard<std::mutex> startLock(m_startMutex);
             std::lock_guard<std::mutex> lock(m_surfaceLeasesMutex);
             for (const jlong leaseId : m_surfaceLeases) {
                 if (!m_surfaceReleaseRequestsQueued.contains(leaseId)) {
@@ -155,13 +156,21 @@ void AHost::ReapApplication() noexcept
         if (surfaceLeaseId == 0) {
             break;
         }
-        if (!SurfaceDestroyed(surfaceLeaseId)) {
+
+        bool queued = false;
+        {
+            std::lock_guard<std::mutex> startLock(m_startMutex);
+            // this helper also covers pending hosts, they have no event pump yet
+            queued = QueueSurfaceRetirementLocked(surfaceLeaseId);
+        }
+        if (!queued) {
             NeoWPF::Diagnostics::Catastrophic(
                 "Android host retirement could not queue a surface lease release");
-            break;
+            return false;
         }
     }
 
+    // a pending host has no event pump to consume its buffered surface events
     bool started = false;
     {
         std::lock_guard<std::mutex> lock(m_startMutex);
@@ -170,12 +179,15 @@ void AHost::ReapApplication() noexcept
 
     if (started) {
         if (auto* const platform = CurrentAndroidPlatform()) {
+            // requesting quit fences the events above, so it has to stay last
             platform->Windowing().RequestQuit(0);
         } else {
             NeoWPF::Diagnostics::Catastrophic(
                 "Android host retirement could not find its platform");
+            return false;
         }
     } else {
+        // native windows can go now, but kotlin still needs the release command and ack
         std::lock_guard<std::mutex> lock(m_startMutex);
         for (const auto& event : m_pendingEvents) {
             if (event.type == PendingEventType::SurfaceAvailable &&
@@ -184,48 +196,40 @@ void AHost::ReapApplication() noexcept
             }
         }
         m_pendingEvents.clear();
-    }
-
-    m_lifecycle.MarkRetirementPumpRequested();
-    if (!started) {
+        m_lifecycle.MarkApplicationNotStarted();
+        m_lifecycle.MarkRendererCompleted();
         m_lifecycle.MarkThreadFinished();
-    }
-    m_lifecycle.WaitForRetirement();
-
-    if (started && m_applicationThread.joinable()) {
-        for (;;) {
-            try {
-                m_applicationThread.join();
-                break;
-            } catch (const std::exception& exception) {
-                NeoWPF::Diagnostics::Catastrophic(
-                    "Android application thread join retry: %s", exception.what());
-            } catch (...) {
-                NeoWPF::Diagnostics::Catastrophic(
-                    "Android application thread join retry");
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
+        m_lifecycle.MarkThreadJoined();
     }
 
-    if (started) {
-        NeoWPF::Platform::RegisterPlatform(nullptr);
+    // the coordinator can observe completion now without waiting on this method
+    m_lifecycle.MarkRetirementPumpRequested();
+    return true;
+}
+
+bool AHost::JoinApplicationThread() noexcept
+{
+    // only the separate reaper calls this, the coordinator pump must stay free
+    if (!m_applicationThread.joinable()) {
+        return false;
     }
 
-    for (;;) {
-        AEnvironment attachedEnvironment(m_javaVm);
-        JNIEnv* const environment = attachedEnvironment.Get();
-        if (!environment) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            continue;
-        }
-
-        ReleaseJavaReferences(environment);
-        break;
+    try {
+        m_applicationThread.join();
+        return true;
+    } catch (const std::exception& exception) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android application thread join failed: %s", exception.what());
+    } catch (...) {
+        NeoWPF::Diagnostics::Catastrophic(
+            "Android application thread join failed");
     }
+    return false;
+}
 
-    m_lifecycle.MarkDestroyed();
-    FinalizeAHost(m_handle);
+bool AHost::HasApplicationThread() const noexcept
+{
+    return m_applicationThread.joinable();
 }
 
 jlong AHost::Handle() const noexcept
@@ -240,6 +244,7 @@ AHostLifecycle& AHost::Lifecycle() noexcept
 
 void AHost::RunApplication() noexcept
 {
+    // the entry runner owns app startup and shutdown, exceptions still need a cleanup pass
     int exitCode = 1;
     try {
         exitCode = NeoWPF::Core::EntryRunner::Run(
@@ -267,49 +272,34 @@ void AHost::RunApplication() noexcept
         }
     }
 
+    // entry can fail before the platform runner starts, then there is no renderer left to wait for
+    if (!m_lifecycle.GetSnapshot().rendererCompleted) {
+        m_lifecycle.MarkRendererCompleted();
+    }
+
     NeoWPF::Diagnostics::LogInfo(
         "Android application entry completed with exit code %d", exitCode);
+    // only an app that ended on its own should ask android to finish this activity
     if (m_lifecycle.CompleteApplication() && m_lifecycle.BeginCallback()) {
         RequestFinishActivity();
         m_lifecycle.EndCallback();
     }
+    // this wakes the coordinator, renderer, leases, and the join still have their own gates
     m_lifecycle.MarkThreadFinished();
 }
 
 void AHost::RequestFinishActivity() noexcept
 {
-    AEnvironment attachedEnvironment(m_javaVm);
-    JNIEnv* const environment = attachedEnvironment.Get();
-    if (!environment || !m_bridgeClass || !m_activity || !m_finishActivityMethod) {
-        NeoWPF::Diagnostics::Catastrophic(
-            "Android Activity finish could not attach to the Java VM");
-        return;
+    if (!AGetHostCoordinator().FinishActivity(m_handle)) {
+        NeoWPF::Diagnostics::LogWarn(
+            "Android Activity finish was rejected for host %lld",
+            static_cast<long long>(m_handle));
     }
-
-    environment->CallStaticVoidMethod(
-        m_bridgeClass, m_finishActivityMethod, m_activity);
-    AClearPendingException(environment, "NativeBridge.finishActivity");
-}
-
-void AHost::ReleaseJavaReferences(JNIEnv* environment) noexcept
-{
-    if (m_javaReferencesReleased || !environment) {
-        return;
-    }
-
-    if (m_activity) {
-        environment->DeleteGlobalRef(m_activity);
-        m_activity = nullptr;
-    }
-    if (m_bridgeClass) {
-        environment->DeleteGlobalRef(m_bridgeClass);
-        m_bridgeClass = nullptr;
-    }
-    m_javaReferencesReleased = true;
 }
 
 bool AHost::FailPendingStart() noexcept
 {
+    // no event pump will consume a pending host's buffered native-window events
     {
         std::lock_guard<std::mutex> lock(m_startMutex);
         if (m_startFailureHandled) {
@@ -327,20 +317,8 @@ bool AHost::FailPendingStart() noexcept
         m_pendingEvents.clear();
     }
 
-    bool releasesQueued = true;
-    {
-        std::lock_guard<std::mutex> lock(m_surfaceLeasesMutex);
-        for (const jlong surfaceLeaseId : m_surfaceLeases) {
-            if (!AQueueSurfaceLeaseRelease(m_handle, surfaceLeaseId)) {
-                NeoWPF::Diagnostics::Catastrophic(
-                    "Android failed to release a surface lease after host startup failed");
-                releasesQueued = false;
-            }
-        }
-    }
-
     RequestFinishActivity();
-    return releasesQueued;
+    return true;
 }
 
 }

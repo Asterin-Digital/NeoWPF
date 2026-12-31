@@ -31,14 +31,12 @@ Include the master umbrella instead via #include <NeoWPF/NeoWPF.h>
 
 namespace NeoWPF::Platform::Android {
 
+class AHostCoordinator;
+
 class AHost final {
 public:
     AHost(
         jlong handle,
-        JavaVM* javaVm,
-        jobject activity,
-        jclass bridgeClass,
-        jmethodID finishActivityMethod,
         std::filesystem::path applicationDataDirectory,
         NeoWPF::Result<std::optional<std::string>> dataUri,
         int densityDpi);
@@ -98,14 +96,37 @@ public:
     */
     bool SurfaceLeaseReleased(jlong surfaceLeaseId) noexcept;
     void DensityChanged(int densityDpi) noexcept;
-    bool Destroy(JNIEnv* environment) noexcept;
+    bool Destroy() noexcept;
     /*
         @summary
-        Reaps the application thread and finalizes host retirement.
+        Queues accepted surface retirement and requests application shutdown.
+
+        @returns
+        True when the retirement request was submitted.
 
         @internal
     */
-    void ReapApplication() noexcept;
+    bool BeginRetirement() noexcept;
+    /*
+        @summary
+        Joins the application thread from the dedicated reaper.
+
+        @returns
+        True when the thread joined.
+
+        @internal
+    */
+    bool JoinApplicationThread() noexcept;
+    /*
+        @summary
+        Reports whether an application thread was created.
+
+        @returns
+        True when the application thread is joinable.
+
+        @internal
+    */
+    bool HasApplicationThread() const noexcept;
 
     jlong Handle() const noexcept;
     AHostLifecycle& Lifecycle() noexcept;
@@ -113,16 +134,14 @@ public:
 private:
     friend jlong CreateAHost(
         JNIEnv* environment,
-        jclass bridgeClass,
         jobject activity,
         std::filesystem::path applicationDataDirectory,
         NeoWPF::Result<std::optional<std::string>> dataUri,
         int densityDpi) noexcept;
-    friend void FinalizeAHost(jlong handle) noexcept;
+    friend class AHostCoordinator;
 
     void RunApplication() noexcept;
     void RequestFinishActivity() noexcept;
-    void ReleaseJavaReferences(JNIEnv* environment) noexcept;
     /*
         @summary
         Releases buffered host resources after a queued start fails.
@@ -204,10 +223,6 @@ private:
     bool ApplyEvent(const PendingEvent& event) noexcept;
 
     const jlong m_handle;
-    JavaVM* const m_javaVm;
-    jobject m_activity;
-    jclass m_bridgeClass;
-    jmethodID const m_finishActivityMethod;
     std::filesystem::path m_applicationDataDirectory;
     NeoWPF::Result<std::optional<std::string>> m_dataUri;
     const int m_initialDensityDpi;
@@ -218,7 +233,6 @@ private:
     bool m_started = false;
     bool m_startFailed = false;
     bool m_startFailureHandled = false;
-    bool m_javaReferencesReleased = false;
     std::mutex m_surfaceLeasesMutex;
     std::unordered_set<jlong> m_surfaceLeases;
     std::unordered_set<jlong> m_surfaceAvailableLeases;
@@ -228,7 +242,6 @@ private:
 
 jlong CreateAHost(
     JNIEnv* environment,
-    jclass bridgeClass,
     jobject activity,
     std::filesystem::path applicationDataDirectory,
     NeoWPF::Result<std::optional<std::string>> dataUri,
@@ -237,18 +250,6 @@ jlong CreateAHost(
 std::shared_ptr<AHost> FindAHost(jlong handle) noexcept;
 
 bool DestroyAHost(
-    jlong handle,
-    JNIEnv* environment) noexcept;
-
-/*
-    @summary
-    Finishes host retirement in the process registry.
-
-    @param handle
-    Host handle being finalized.
-
-    @internal
-*/
-void FinalizeAHost(jlong handle) noexcept;
+    jlong handle) noexcept;
 
 }
