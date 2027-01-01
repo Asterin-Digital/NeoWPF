@@ -12,7 +12,13 @@ std::map<std::string, CmdFunc> commands;
 
 void AddCmd(std::string name, CmdFunc function)
 {
-    commands.emplace(std::move(name), std::move(function));
+    const auto [command, inserted] = commands.emplace(std::move(name), std::move(function));
+
+    if (!inserted)
+    {
+        std::cerr << "Command already registered: " << command->first
+                  << ". Old command was kept\n";
+    }
 }
 
 int Help(int, char**)
