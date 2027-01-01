@@ -14,3 +14,14 @@ add_executable(NeoPM ${NEOPM_SOURCES}
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_test(
+        NAME NeoPM.Cli.Help
+        COMMAND "${CMAKE_COMMAND}"
+            "-DNEOPM_EXECUTABLE=$<TARGET_FILE:NeoPM>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/Automated/Help.cmake"
+    )
+endif()

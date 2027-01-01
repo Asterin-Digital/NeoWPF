@@ -216,7 +216,6 @@
 │   ├── GridLayoutBenchmarks.cpp
 │   ├── HitTestBenchmarks.cpp
 │   ├── Main.cpp
-│   ├── README.md
 │   ├── RenderCommandBenchmarks.cpp
 │   ├── StackPanelBenchmarks.cpp
 │   └── TextBlockBenchmarks.cpp
@@ -324,8 +323,11 @@
 │   │           │   ├── ABridge.h
 │   │           │   ├── AEnvironment.h
 │   │           │   ├── AHost.h
+│   │           │   ├── AHostCoordinator.h
 │   │           │   ├── AHostLifecycle.h
+│   │           │   ├── AHostRescan.h
 │   │           │   ├── APlatform.h
+│   │           │   ├── AThreadReaper.h
 │   │           │   ├── AWindow.h
 │   │           │   └── AWindowing.h
 │   │           ├── Linux
@@ -776,6 +778,8 @@
 │   │   ├── CrashHandler_Plan.md
 │   │   ├── DotNetStructure.md
 │   │   ├── GradientsAndBrushes_Plan.md
+│   │   ├── IPC_Plan.md
+│   │   ├── InstanceLimit_Plan.md
 │   │   ├── NWpfDotNet_Plan.md
 │   │   ├── NeoWPF.Roadmap.md
 │   │   ├── PerfAndOwnership.md
@@ -786,6 +790,9 @@
 │   ├── NeoPMRewrite_Plan.md
 │   ├── NeoWPF.code-workspace
 │   ├── Next.md
+│   ├── Research
+│   │   ├── InputModel.md
+│   │   └── Inter-processCommunication.md
 │   ├── Scripts
 │   │   ├── BackupSource.py
 │   │   ├── Build.py
@@ -931,10 +938,12 @@
 │   │   ├── Android
 │   │   │   ├── App
 │   │   │   │   ├── AHost.cpp
+│   │   │   │   ├── AHostCoordinator.cpp
 │   │   │   │   ├── AHostLifecycle.cpp
 │   │   │   │   ├── AHostRegistry.cpp
 │   │   │   │   ├── AHostSurface.cpp
-│   │   │   │   └── APlatform.cpp
+│   │   │   │   ├── APlatform.cpp
+│   │   │   │   └── AThreadReaper.cpp
 │   │   │   ├── Jni
 │   │   │   │   ├── ABridge.cpp
 │   │   │   │   └── AEnvironment.cpp
@@ -1267,6 +1276,7 @@
 ├── tests
 │   ├── .DontPutTestsInRoot
 │   ├── Automated
+│   │   ├── AndroidHostCoordinatorTests.cpp
 │   │   ├── AndroidLifecycleTests.cpp
 │   │   ├── ApplicationHostTests.cpp
 │   │   ├── ApplicationResourcesTests.cpp
