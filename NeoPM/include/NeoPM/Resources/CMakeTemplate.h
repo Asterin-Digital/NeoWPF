@@ -62,26 +62,45 @@ inline constexpr std::string_view CMakePresetsTemplate = R"Nb4086466({
                 "lhs": "${hostSystemName}",
                 "rhs": "Linux"
             }
-        },
+        }
+    ]
+}
+)Nb4086466";
+
+inline constexpr std::string_view CMakeUserPresetsTemplate = R"N716c4a39({
+    "version": 3,
+    "configurePresets": [
         {
             "name": "windows-debug",
             "displayName": "%PROJECT_NAME% Windows Debug",
-            "inherits": "windows-base"
+            "inherits": "windows-base",
+            "cacheVariables": {
+                "CMAKE_PREFIX_PATH": "%SDK_ROOT%"
+            }
         },
         {
             "name": "windows-release",
             "displayName": "%PROJECT_NAME% Windows Release",
-            "inherits": "windows-base"
+            "inherits": "windows-base",
+            "cacheVariables": {
+                "CMAKE_PREFIX_PATH": "%SDK_ROOT%"
+            }
         },
         {
             "name": "linux-debug",
             "displayName": "%PROJECT_NAME% Linux Debug",
-            "inherits": "linux-base"
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_PREFIX_PATH": "%SDK_ROOT%"
+            }
         },
         {
             "name": "linux-release",
             "displayName": "%PROJECT_NAME% Linux Release",
-            "inherits": "linux-base"
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_PREFIX_PATH": "%SDK_ROOT%"
+            }
         }
     ],
     "buildPresets": [
@@ -107,6 +126,10 @@ inline constexpr std::string_view CMakePresetsTemplate = R"Nb4086466({
         }
     ]
 }
-)Nb4086466";
+)N716c4a39";
+
+inline constexpr std::string_view ProjectIgnoreTemplate = R"Nb54caf83(CMakeUserPresets.json
+out/
+)Nb54caf83";
 
 }

@@ -16,6 +16,7 @@ limitations under the License.
 
 #pragma once
 
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -25,5 +26,9 @@ namespace NeoPM::Project {
 std::optional<std::string> FillProjectName(
     std::string_view resource,
     std::string_view projectName);
+
+std::optional<std::string> FillSdkRoot(
+    std::string_view resource,
+    const std::filesystem::path& sdkRoot);
 
 }
