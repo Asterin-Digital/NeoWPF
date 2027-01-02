@@ -1,0 +1,71 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+if("@NEOWPF_PLATFORM@" STREQUAL "Linux")
+    find_dependency(Vulkan REQUIRED)
+    find_dependency(PkgConfig REQUIRED)
+    pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+    find_dependency(X11 REQUIRED)
+    pkg_check_modules(XKBCOMMON REQUIRED IMPORTED_TARGET xkbcommon)
+elseif("@NEOWPF_PLATFORM@" STREQUAL "Android")
+    find_dependency(Vulkan REQUIRED)
+endif()
+
+if(NOT TARGET NeoWPF::NeoWPF)
+    add_library(NeoWPF::NeoWPF INTERFACE IMPORTED)
+    add_library(NeoWPF::Archive STATIC IMPORTED)
+    set_target_properties(NeoWPF::NeoWPF PROPERTIES
+        INTERFACE_COMPILE_FEATURES cxx_std_20
+        INTERFACE_COMPILE_DEFINITIONS
+            "$<$<CONFIG:Debug>:_DEBUG>;$<$<CONFIG:Debug>:NEOWPF_ENABLE_RUNTIME_XAML>;$<$<CONFIG:Release>:NDEBUG>;$<$<NOT:$<CONFIG:Debug>>:NDEBUG>"
+        INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include"
+    )
+    set_target_properties(NeoWPF::Archive PROPERTIES
+        IMPORTED_CONFIGURATIONS "Debug;Release;RelWithDebInfo;MinSizeRel"
+        MAP_IMPORTED_CONFIG_NOCONFIG Debug
+        IMPORTED_LOCATION_NOCONFIG
+            "${PACKAGE_PREFIX_DIR}/lib/Debug/NeoWPF.@NEOWPF_PLATFORM@.Debug.@PROJECT_VERSION@.@NEOWPF_RELEASE_EXTENSION@"
+        IMPORTED_LOCATION_DEBUG
+            "${PACKAGE_PREFIX_DIR}/lib/Debug/NeoWPF.@NEOWPF_PLATFORM@.Debug.@PROJECT_VERSION@.@NEOWPF_RELEASE_EXTENSION@"
+        IMPORTED_LOCATION_RELEASE
+            "${PACKAGE_PREFIX_DIR}/lib/Release/NeoWPF.@NEOWPF_PLATFORM@.Release.@PROJECT_VERSION@.@NEOWPF_RELEASE_EXTENSION@"
+        IMPORTED_LOCATION_RELWITHDEBINFO
+            "${PACKAGE_PREFIX_DIR}/lib/RelWithDebInfo/NeoWPF.@NEOWPF_PLATFORM@.RelWithDebInfo.@PROJECT_VERSION@.@NEOWPF_RELEASE_EXTENSION@"
+        IMPORTED_LOCATION_MINSIZEREL
+            "${PACKAGE_PREFIX_DIR}/lib/MinSizeRel/NeoWPF.@NEOWPF_PLATFORM@.MinSizeRel.@PROJECT_VERSION@.@NEOWPF_RELEASE_EXTENSION@"
+    )
+
+    if("@NEOWPF_PLATFORM@" STREQUAL "Windows")
+        set_property(TARGET NeoWPF::Archive PROPERTY
+            INTERFACE_LINK_LIBRARIES
+            "d3d11;dxgi;dcomp;dbghelp;ole32;windowscodecs;bcrypt;crypt32;ws2_32;wldap32;winmm;advapi32;iphlpapi;normaliz;secur32;dwmapi"
+        )
+    elseif("@NEOWPF_PLATFORM@" STREQUAL "Linux")
+        set_property(TARGET NeoWPF::Archive PROPERTY
+            INTERFACE_LINK_LIBRARIES
+            "Vulkan::Vulkan;PkgConfig::WAYLAND;${X11_X11_LIB};${X11_Xfixes_LIB};PkgConfig::XKBCOMMON;dl;pthread"
+        )
+    elseif("@NEOWPF_PLATFORM@" STREQUAL "Android")
+        set_property(TARGET NeoWPF::Archive PROPERTY
+            INTERFACE_LINK_LIBRARIES
+            "Vulkan::Vulkan;android;log;${CMAKE_DL_LIBS}"
+        )
+    endif()
+
+    if(@NEOWPF_CONFIG_HAS_ENTRY@)
+        set_property(TARGET NeoWPF::NeoWPF APPEND PROPERTY
+            INTERFACE_LINK_LIBRARIES
+            "$<$<NOT:$<BOOL:$<CONFIG>>>:${PACKAGE_PREFIX_DIR}/lib/Debug/@NEOWPF_ENTRY_OBJECT_FILENAME@>"
+            "$<$<CONFIG:Debug>:${PACKAGE_PREFIX_DIR}/lib/Debug/@NEOWPF_ENTRY_OBJECT_FILENAME@>"
+            "$<$<CONFIG:Release>:${PACKAGE_PREFIX_DIR}/lib/Release/@NEOWPF_ENTRY_OBJECT_FILENAME@>"
+            "$<$<CONFIG:RelWithDebInfo>:${PACKAGE_PREFIX_DIR}/lib/RelWithDebInfo/@NEOWPF_ENTRY_OBJECT_FILENAME@>"
+            "$<$<CONFIG:MinSizeRel>:${PACKAGE_PREFIX_DIR}/lib/MinSizeRel/@NEOWPF_ENTRY_OBJECT_FILENAME@>"
+        )
+    endif()
+    set_property(TARGET NeoWPF::NeoWPF APPEND PROPERTY
+        INTERFACE_LINK_LIBRARIES NeoWPF::Archive
+    )
+endif()
+
+check_required_components(NeoWPF)

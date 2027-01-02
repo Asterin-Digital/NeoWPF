@@ -1012,7 +1012,20 @@ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Tests.cmake")
 
-install(TARGETS NeoWPF ARCHIVE DESTINATION lib)
+install(
+    FILES
+        "${NEOWPF_RELEASE_DIRECTORY}/NeoWPF.${NEOWPF_PLATFORM}.$<CONFIG>.${PROJECT_VERSION}.${NEOWPF_RELEASE_EXTENSION}"
+    DESTINATION "lib/$<CONFIG>"
+)
+if(TARGET NeoWPF.DesktopEntry)
+    install(
+        FILES "${NEOWPF_RELEASE_DIRECTORY}/${NEOWPF_ENTRY_OBJECT_FILENAME}"
+        DESTINATION "lib/$<CONFIG>"
+    )
+    set(NEOWPF_CONFIG_HAS_ENTRY TRUE)
+else()
+    set(NEOWPF_CONFIG_HAS_ENTRY FALSE)
+endif()
 if(NEOWPF_BUILD_DOTNET)
     install(TARGETS NeoWPF.DotNet ARCHIVE DESTINATION lib)
 endif()
@@ -1026,3 +1039,35 @@ if(NEOWPF_BUILD_DOTNET)
 endif()
 install(DIRECTORY include/NeoNaml DESTINATION include)
 install(FILES LICENSE DESTINATION .)
+
+include(CMakePackageConfigHelpers)
+
+set(NEOWPF_CMAKE_INSTALL_DIR "lib/cmake/NeoWPF")
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/NeoWPFConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/NeoWPFConfig.cmake"
+    INSTALL_DESTINATION "${NEOWPF_CMAKE_INSTALL_DIR}"
+)
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/NeoWPFConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+)
+install(
+    FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/NeoWPFConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/NeoWPFConfigVersion.cmake"
+    DESTINATION "${NEOWPF_CMAKE_INSTALL_DIR}"
+)
+
+if(BUILD_TESTING AND TARGET NeoWPF.DesktopEntry)
+    add_test(
+        NAME NeoWPF.CMakePackage
+        COMMAND "${CMAKE_COMMAND}"
+            "-DNEOWPF_BUILD_DIRECTORY=${CMAKE_BINARY_DIR}"
+            "-DNEOWPF_PACKAGE_TEST_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/tests/CMakePackage"
+            "-DNEOWPF_VERSION=${PROJECT_VERSION}"
+            "-DNEOWPF_CONFIGURATION=$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/Automated/NeoWPFPackage.cmake"
+    )
+endif()
