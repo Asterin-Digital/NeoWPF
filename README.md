@@ -27,13 +27,9 @@ There's a myriad of frameworks out there, and each may have their own reason to 
 
 ### Quick Start
 ```cpp
-#include <NeoWPF/NeoWPF.h>
+#include <NeoWPF/NeoWPFx.h>
 
 using namespace NeoWPF;
-
-/* @note
-/  NeoWPF.h includes all of the stuff you need, do not include internal header files.
-*/
 
 int Entry(const LaunchContext&)
 {
